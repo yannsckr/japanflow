@@ -3,6 +3,7 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getStorage } = require('firebase-admin/storage');
+const { isOpenRideForDay } = require('./motoboyJourneyCore.cjs');
 
 const db = getFirestore();
 const REGION = 'southamerica-east1';
@@ -119,8 +120,6 @@ exports.motoboyJourney = onCall({
   if (action === 'end') {
     if (jornada.lunch_started_at && !jornada.lunch_ended_at)
       throw new HttpsError('failed-precondition', 'Finalize o almoço antes de encerrar a jornada.');
-    const active = await db.collection('motoboy_assignments').where('assigned_to', '==', userId).where('status', 'in', ['pending', 'accepted']).limit(1).get();
-    if (!active.empty) throw new HttpsError('failed-precondition', 'Ainda existem corridas pendentes ou em andamento.');
     const odometer = asReading(request.data?.odometer);
     if (odometer < jornada.start_odometer) throw new HttpsError('invalid-argument', 'Odômetro final inferior ao inicial.');
     const photoPath = request.data?.photoPath;
@@ -135,11 +134,14 @@ exports.motoboyJourney = onCall({
         throw new HttpsError('failed-precondition', 'Finalize o almoco antes de encerrar a jornada.');
       if (photoPath === live.data().start_photo_path)
         throw new HttpsError('invalid-argument', 'Envie uma nova foto de encerramento.');
-      const pending = await tx.get(db.collection('motoboy_assignments')
+      const openRides = await tx.get(db.collection('motoboy_assignments')
         .where('assigned_to', '==', userId)
-        .where('status', 'in', ['pending', 'accepted']).limit(1));
-      if (!pending.empty)
-        throw new HttpsError('failed-precondition', 'Ainda existem corridas pendentes ou em andamento.');
+        .where('status', 'in', ['pending', 'accepted']));
+      if (openRides.docs.some((rideDoc) =>
+        isOpenRideForDay(rideDoc.data(), userId, date)
+      )) {
+        throw new HttpsError('failed-precondition', 'Ainda existem corridas pendentes ou em andamento neste dia.');
+      }
       assertCurrentDay();
       const totalKm = Math.round((odometer - live.data().start_odometer) * 10) / 10;
       tx.update(docRef, {
