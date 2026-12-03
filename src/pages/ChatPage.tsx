@@ -386,7 +386,7 @@ const ChatPage = ({
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card md:flex-row">
+    <div className="jf-lg-chat flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card md:flex-row">
       <div
         className={cn(
           'min-h-0 flex-col overflow-hidden border-border/70 bg-card',

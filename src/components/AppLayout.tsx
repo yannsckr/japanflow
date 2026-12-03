@@ -17,6 +17,8 @@ import { useUnreadMessages } from '@/hooks/useUnreadMessages';
 import { useIsMobile } from '@/hooks/use-mobile';
 
 import AppSidebar from './AppSidebar';
+import { Capacitor } from '@capacitor/core';
+import './erp-liquid-glass.css';
 import NotificationBell from './NotificationBell';
 import PauseButton from './PauseButton';
 import ReminderPopup from './ReminderPopup';
@@ -79,6 +81,26 @@ const AppLayout = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const isMobile = useIsMobile();
+
+  const glassAvailable = !Capacitor.isNativePlatform();
+
+  const [glassEnabled, setGlassEnabled] = useState(() => {
+    try {
+      return localStorage.getItem('jf:erp-glass-preview') !== 'off';
+    } catch {
+      return true;
+    }
+  });
+
+  const toggleGlass = () => {
+    const next = !glassEnabled;
+    setGlassEnabled(next);
+    try {
+      localStorage.setItem('jf:erp-glass-preview', next ? 'on' : 'off');
+    } catch {
+      // Preview remains usable without persistent storage.
+    }
+  };
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(() => {
@@ -233,7 +255,9 @@ const AppLayout = () => {
       <ForcePasswordChangeDialog />
 
       <div
-        className={`flex min-h-[100dvh] overflow-hidden ${isTiRoute ? (tiLight ? 'jf-ti-light bg-[#e7f0fd]' : 'jf-ti-dark bg-[#080f20]') : 'bg-background'}`}
+        className={`flex min-h-[100dvh] overflow-hidden ${
+          glassAvailable && glassEnabled && !isTiRoute ? 'jf-erp-glass' : ''
+        } ${isTiRoute ? (tiLight ? 'jf-ti-light bg-[#e7f0fd]' : 'jf-ti-dark bg-[#080f20]') : 'bg-background'}`}
       >
         {!isMobile && (
           <AppSidebar
@@ -248,7 +272,7 @@ const AppLayout = () => {
           className={`flex h-[100dvh] max-h-[100dvh] min-w-0 flex-1 flex-col ${isBoardRoute ? 'jf-workspace-shell' : ''}`}
         >
           <header
-            className={`relative z-30 flex min-h-14 shrink-0 items-center gap-1.5 border-b px-2 backdrop-blur-xl sm:h-16 sm:gap-3 sm:px-3 md:px-5 ${isTiRoute ? (tiLight ? 'border-blue-200 bg-[#edf4ff] text-slate-900' : 'border-[#243554] bg-[#101c35] text-slate-100') : 'border-border/70 bg-background/85'}`}
+            className={`relative z-30 flex min-h-14 shrink-0 items-center gap-1.5 border-b px-2 backdrop-blur-sm sm:h-16 sm:gap-3 sm:px-3 md:px-5 ${isTiRoute ? (tiLight ? 'border-blue-200 bg-[#edf4ff] text-slate-900' : 'border-[#243554] bg-[#101c35] text-slate-100') : 'border-border/70 bg-background/85'}`}
           >
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               {isMobile && (
@@ -307,6 +331,17 @@ const AppLayout = () => {
 
             <div className="ml-auto flex min-w-0 shrink-0 items-center gap-0.5 sm:gap-1 md:gap-1.5">
               <PauseButton updatePresence={updatePresenceStatus} />
+              {glassAvailable && !isTiRoute && (
+                <button
+                  type="button"
+                  className="jf-glass-switch"
+                  onClick={toggleGlass}
+                  aria-pressed={glassEnabled}
+                  title="Alternar visual experimental"
+                >
+                  {glassEnabled ? 'Liquid Glass' : 'Cl\u00e1ssico'}
+                </button>
+              )}
               <ThemeSwitcher />
               {(isMobile || !sidebarCollapsed) && <NotificationBell />}
             </div>
@@ -324,7 +359,7 @@ const AppLayout = () => {
               className={
                 isChatRoute
                   ? 'flex min-h-0 flex-1 flex-col'
-                  : `mx-auto min-h-full w-full min-w-0 animate-fade-up transition-[max-width] duration-300 ${
+                  : `mx-auto min-h-full w-full min-w-0 ${
                       !isMobile && sidebarCollapsed ? 'max-w-[1760px]' : 'max-w-[1480px]'
                     }`
               }

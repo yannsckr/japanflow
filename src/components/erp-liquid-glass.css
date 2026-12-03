@@ -1,0 +1,416 @@
+/* =========================================================
+   JAPANFLOW V50 - LIQUID GLASS PREVIEW
+   ERP web only. No global theme overrides.
+   ========================================================= */
+
+/* Graphite - default dark appearance */
+.jf-erp-glass {
+  --lg-panel: rgba(42, 45, 54, 0.9);
+  --lg-elevated: rgba(49, 53, 63, 0.94);
+  --lg-sidebar: rgba(27, 29, 36, 0.88);
+  --lg-toolbar: rgba(35, 38, 46, 0.86);
+  --lg-line: rgba(255, 255, 255, 0.12);
+  --lg-reflection: rgba(255, 255, 255, 0.065);
+  --lg-shadow: 0 5px 22px rgba(0, 0, 0, 0.17);
+  --lg-selected: rgba(214, 27, 22, 0.16);
+  --lg-selected-text: #ffc9c6;
+  --lg-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  background:
+    radial-gradient(ellipse at 8% 5%, #303744, transparent 52%),
+    radial-gradient(ellipse at 98% 95%, #392d34, transparent 46%),
+    linear-gradient(140deg, #1c1e25, #252830);
+}
+
+/* Light - pastel, static and distraction-free */
+:root.light .jf-erp-glass,
+:root[data-theme='light'] .jf-erp-glass,
+:root.mono-light .jf-erp-glass,
+:root[data-theme='mono-light'] .jf-erp-glass {
+  --lg-panel: rgba(255, 255, 255, 0.72);
+  --lg-elevated: rgba(255, 255, 255, 0.9);
+  --lg-sidebar: rgba(248, 250, 255, 0.7);
+  --lg-toolbar: rgba(250, 251, 255, 0.78);
+  --lg-line: rgba(255, 255, 255, 0.95);
+  --lg-reflection: rgba(255, 255, 255, 0.65);
+  --lg-shadow: 0 5px 22px rgba(46, 61, 91, 0.075);
+  --lg-selected: rgba(214, 27, 22, 0.09);
+  --lg-selected-text: #a91310;
+
+  background:
+    radial-gradient(ellipse at 5% 95%, #eadde5, transparent 40%),
+    radial-gradient(ellipse at 96% 10%, #eee2e8, transparent 38%),
+    radial-gradient(ellipse at 80% 78%, #dce5f1, transparent 50%),
+    linear-gradient(135deg, #e4e8f2, #f5f6fa 50%, #e2e7f1);
+}
+
+/* Preserve hybrid theme compatibility */
+:root.hybrid .jf-erp-glass,
+:root[data-theme='hybrid'] .jf-erp-glass {
+  --lg-panel: hsl(var(--card) / 0.94);
+  --lg-elevated: hsl(var(--card));
+}
+
+/* Floating sidebar */
+.jf-erp-glass > .sidebar-gradient {
+  background: var(--lg-sidebar);
+  border: 1px solid var(--lg-line);
+  box-shadow:
+    inset 0 1px 0 var(--lg-reflection),
+    var(--lg-shadow);
+}
+
+@media (min-width: 1024px) {
+  .jf-erp-glass > .sidebar-gradient {
+    margin: 12px 0 12px 12px;
+    height: calc(100dvh - 24px);
+    min-height: 0;
+    max-height: calc(100dvh - 24px);
+    border-radius: 24px;
+  }
+}
+
+/* Main toolbar */
+.jf-erp-glass > div > header {
+  background: var(--lg-toolbar);
+  border-color: var(--lg-line);
+  box-shadow:
+    inset 0 1px 0 var(--lg-reflection),
+    var(--lg-shadow);
+}
+
+@media (min-width: 1024px) {
+  .jf-erp-glass > div > header {
+    margin: 12px 12px 0;
+    border: 1px solid var(--lg-line);
+    border-radius: 20px;
+  }
+}
+
+/* Main surfaces: simulate glass without nested GPU blur */
+.jf-erp-glass #main-content .jf-surface,
+.jf-erp-glass #main-content .jf-glass,
+.jf-erp-glass #main-content .jf-diagonal-accent,
+.jf-erp-glass #main-content .bg-card.shadow-card {
+  background: var(--lg-panel);
+  border-color: var(--lg-line);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1px 0 var(--lg-reflection),
+    var(--lg-shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.jf-erp-glass #main-content .jf-diagonal-accent::after {
+  opacity: 0.2;
+}
+
+/* Sidebar selection */
+.jf-erp-glass .sidebar-gradient button[aria-current='page'],
+.jf-erp-glass .sidebar-gradient a[aria-current='page'] {
+  background: var(--lg-selected);
+  color: var(--lg-selected-text);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 var(--lg-reflection);
+}
+
+/* Primary controls keep their existing semantic color */
+.jf-erp-glass button.bg-primary:not(:disabled) {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 65%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 4px 14px hsl(var(--primary) / 0.12);
+}
+
+/* Segmented controls */
+.jf-erp-glass [role='tablist'] {
+  border-radius: 999px;
+}
+
+.jf-erp-glass [role='tab'][data-state='active'] {
+  box-shadow:
+    inset 0 1px 0 var(--lg-reflection),
+    0 2px 8px rgba(0, 0, 0, 0.07);
+}
+
+/* Keep reading and typing surfaces legible */
+.jf-erp-glass #main-content input,
+.jf-erp-glass #main-content textarea {
+  border-color: hsl(var(--border));
+}
+
+/* Sidebar profile footer */
+.jf-erp-glass .sidebar-gradient > .sticky {
+  background: var(--lg-sidebar);
+  border-color: var(--lg-line);
+  backdrop-filter: none;
+}
+
+/* Restrict physical blur to the two main navigation surfaces */
+@supports (backdrop-filter: blur(12px)) {
+  .jf-erp-glass > .sidebar-gradient,
+  .jf-erp-glass > div > header {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+}
+
+/* Local A/B comparison switch */
+.jf-glass-switch {
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 999px;
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+
+.jf-glass-switch[aria-pressed='true'] {
+  border-color: hsl(var(--primary) / 0.35);
+  box-shadow: inset 0 1px 0 var(--lg-reflection, transparent);
+}
+
+.jf-glass-switch:active {
+  scale: none;
+  transform: none;
+}
+
+/* Motion: never animate the background or the blur radius */
+@media (prefers-reduced-motion: no-preference) {
+  .jf-erp-glass .jf-interactive,
+  .jf-glass-switch {
+    transition:
+      background-color 140ms var(--lg-ease, ease-out),
+      color 140ms var(--lg-ease, ease-out),
+      border-color 140ms var(--lg-ease, ease-out),
+      box-shadow 180ms var(--lg-ease, ease-out),
+      transform 180ms var(--lg-ease, ease-out);
+  }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .jf-erp-glass *,
+  .jf-glass-switch {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .jf-erp-glass {
+    --lg-panel: hsl(var(--card));
+    --lg-sidebar: hsl(var(--sidebar-background));
+    --lg-toolbar: hsl(var(--background));
+    --lg-line: hsl(var(--border));
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .jf-erp-glass {
+    --lg-panel: hsl(var(--card));
+    --lg-sidebar: hsl(var(--sidebar-background));
+    --lg-toolbar: hsl(var(--background));
+  }
+
+  .jf-erp-glass > .sidebar-gradient,
+  .jf-erp-glass > div > header {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* V50.1 - Liquid Glass System */
+
+.jf-erp-glass {
+  --lg-white-card: rgba(48, 53, 64, 0.98);
+  --lg-column: rgba(25, 29, 38, 0.4);
+  --lg-control: rgba(52, 57, 69, 0.96);
+  --lg-edge: rgba(255, 255, 255, 0.12);
+  --lg-message: rgba(54, 59, 70, 0.96);
+  --lg-message-own: rgba(111, 47, 52, 0.94);
+  --lg-message-text: #f5f6f9;
+  --lg-inner-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+:root.light .jf-erp-glass,
+:root[data-theme='light'] .jf-erp-glass,
+:root.mono-light .jf-erp-glass,
+:root[data-theme='mono-light'] .jf-erp-glass {
+  --lg-panel: rgba(255, 255, 255, 0.84);
+  --lg-white-card: rgba(255, 255, 255, 0.97);
+  --lg-column: rgba(227, 232, 241, 0.4);
+  --lg-control: rgba(255, 255, 255, 0.94);
+  --lg-edge: rgba(111, 127, 151, 0.18);
+  --lg-message: rgba(255, 255, 255, 0.96);
+  --lg-message-own: rgba(239, 222, 227, 0.96);
+  --lg-message-text: #202a38;
+  --lg-inner-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+:root.hybrid .jf-erp-glass,
+:root[data-theme='hybrid'] .jf-erp-glass {
+  --lg-white-card: hsl(var(--card));
+  --lg-column: hsl(var(--muted) / 0.3);
+  --lg-control: hsl(var(--background));
+}
+
+/* White working surfaces remain the dominant visual layer. */
+
+.jf-erp-glass #main-content .bg-card.shadow-card,
+.jf-erp-glass #main-content .jf-surface {
+  border-color: var(--lg-edge);
+  box-shadow: var(--lg-inner-shadow), var(--lg-shadow);
+}
+
+/* Kanban: separate the board, columns and task surfaces. */
+
+.jf-erp-glass .jf-lg-kanban {
+  padding: 18px;
+}
+
+.jf-erp-glass .jf-lg-kanban-column {
+  padding: 12px;
+  background: var(--lg-column);
+  border: 1px solid var(--lg-edge);
+  border-radius: 20px;
+  box-shadow: var(--lg-inner-shadow);
+}
+
+.jf-erp-glass .jf-lg-kanban-column .bg-card {
+  background-color: var(--lg-white-card);
+}
+
+.jf-erp-glass .jf-lg-kanban-column .bg-card.shadow-card {
+  border-radius: 15px;
+  box-shadow:
+    var(--lg-inner-shadow),
+    0 3px 10px rgba(30, 41, 59, 0.05);
+}
+
+/* Chat: distinct reading surface and floating composer. */
+
+.jf-erp-glass .jf-lg-chat {
+  background: var(--lg-panel);
+  border-color: var(--lg-edge);
+  border-radius: 24px;
+  box-shadow: var(--lg-inner-shadow), var(--lg-shadow);
+}
+
+.jf-erp-glass .jf-lg-chat-header {
+  background: var(--lg-control);
+  border-color: var(--lg-edge);
+}
+
+.jf-erp-glass .jf-lg-chat .jf-lg-message-in {
+  background: var(--lg-message);
+  border: 1px solid var(--lg-edge);
+  border-radius: 19px 19px 19px 6px;
+  box-shadow: var(--lg-inner-shadow);
+}
+
+.jf-erp-glass .jf-lg-chat .jf-lg-message-out {
+  background: var(--lg-message-own);
+  color: var(--lg-message-text);
+  border: 1px solid var(--lg-edge);
+  border-radius: 19px 19px 6px 19px;
+  box-shadow: var(--lg-inner-shadow);
+}
+
+.jf-erp-glass .jf-lg-chat-composer {
+  margin: 8px;
+  padding: 10px;
+  background: var(--lg-control);
+  border: 1px solid var(--lg-edge);
+  border-radius: 20px;
+  box-shadow: var(--lg-inner-shadow), var(--lg-shadow);
+}
+
+.jf-erp-glass .jf-lg-chat-composer textarea {
+  border-radius: 15px;
+  background: var(--lg-white-card);
+}
+
+/* Data entry: clear boundaries and predictable focus. */
+
+.jf-erp-glass
+  #main-content
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not(
+    [type='color']
+  ),
+.jf-erp-glass #main-content textarea,
+.jf-erp-glass #main-content select {
+  background-color: var(--lg-control);
+  border-color: var(--lg-edge);
+}
+
+.jf-erp-glass #main-content input:focus-visible,
+.jf-erp-glass #main-content textarea:focus-visible,
+.jf-erp-glass #main-content select:focus-visible {
+  border-color: hsl(var(--primary) / 0.65);
+}
+
+/* Tables: avoid transparency behind financial data. */
+
+.jf-erp-glass #main-content table {
+  background-color: hsl(var(--card));
+}
+
+.jf-erp-glass #main-content thead {
+  background-color: hsl(var(--muted) / 0.45);
+}
+
+/* Controls: maintain geometry and existing click targets. */
+
+.jf-erp-glass button[aria-current='page'] {
+  box-shadow: var(--lg-inner-shadow);
+}
+
+.jf-erp-glass button.bg-card {
+  background-color: var(--lg-control);
+  box-shadow: var(--lg-inner-shadow);
+}
+
+.jf-erp-glass button.bg-primary:not(:disabled) {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.2), transparent 75%);
+}
+
+/* Data surfaces remain static during scrolling. */
+
+.jf-erp-glass .jf-lg-kanban-column,
+.jf-erp-glass .jf-lg-message-in,
+.jf-erp-glass .jf-lg-message-out {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+@media (max-width: 767px) {
+  .jf-erp-glass .jf-lg-kanban {
+    padding: 10px;
+  }
+
+  .jf-erp-glass .jf-lg-kanban-column {
+    padding: 8px;
+  }
+
+  .jf-erp-glass .jf-lg-chat-composer {
+    margin: 4px;
+    padding: 6px;
+  }
+}
+
+/* Respect the user's contrast and transparency preferences. */
+
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  .jf-erp-glass {
+    --lg-white-card: hsl(var(--card));
+    --lg-control: hsl(var(--card));
+    --lg-message: hsl(var(--secondary));
+    --lg-edge: hsl(var(--border));
+  }
+}

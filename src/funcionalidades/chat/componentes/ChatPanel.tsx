@@ -709,8 +709,8 @@ const ChatPanel = ({ otherUser }: ChatPanelProps) => {
           className={cn(
             'order-1 relative max-w-[82%] select-text break-words rounded-2xl px-3.5 py-2.5 text-sm sm:max-w-[70%]',
             isMe
-              ? 'rounded-br-md bg-primary text-primary-foreground'
-              : 'rounded-bl-md bg-secondary text-secondary-foreground',
+              ? 'jf-lg-message-out rounded-br-md bg-primary text-primary-foreground'
+              : 'jf-lg-message-in rounded-bl-md bg-secondary text-secondary-foreground',
             msg.deleted && 'opacity-60'
           )}
         >
@@ -873,7 +873,7 @@ const ChatPanel = ({ otherUser }: ChatPanelProps) => {
           )}
         </SheetContent>
       </Sheet>
-      <div className="flex shrink-0 items-center gap-3 border-b border-border/70 bg-card p-4">
+      <div className="jf-lg-chat-header flex shrink-0 items-center gap-3 border-b border-border/70 bg-card p-4">
         <ChatAvatar src={otherUser.avatar} name={otherUser.name} className="h-10 w-10 rounded-xl" />
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{otherUser.name}</p>
@@ -958,7 +958,7 @@ const ChatPanel = ({ otherUser }: ChatPanelProps) => {
           </Button>
         </div>
       )}
-      <div className="flex shrink-0 items-end gap-2 border-t border-border/70 bg-card p-3 md:p-4">
+      <div className="jf-lg-chat-composer flex shrink-0 items-end gap-2 border-t border-border/70 bg-card p-3 md:p-4">
         <input
           ref={imageInputRef}
           multiple

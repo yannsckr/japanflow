@@ -174,7 +174,7 @@ const KanbanColumn = ({
   const isEmpty = tasks.length === 0;
 
   return (
-    <section className="self-start min-w-[min(85vw,320px)] snap-start flex-1 sm:min-w-[280px] lg:min-w-0">
+    <section className="jf-lg-kanban-column self-start min-w-[min(85vw,320px)] snap-start flex-1 sm:min-w-[280px] lg:min-w-0">
       <div className="mb-3 flex items-center justify-between gap-3 px-1">
         <div className="flex items-center gap-2">
           <span className={cn('h-2 w-2 rounded-full', styles.dot)} />
@@ -601,7 +601,7 @@ const KanbanBoard = ({ tasks, boardUserId, boardAuthUid }: KanbanBoardProps) => 
   };
 
   return (
-    <section className="jf-surface overflow-hidden p-3 md:p-4">
+    <section className="jf-lg-kanban jf-surface overflow-hidden p-3 md:p-4">
       <div className="mb-4 flex flex-col gap-3 px-1 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-base font-semibold text-foreground">Fluxo de tarefas</h2>

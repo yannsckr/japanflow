@@ -490,9 +490,9 @@
 }
 
 :root {
-  --jf-motion-fast: 160ms;
-  --jf-motion-base: 220ms;
-  --jf-motion-slow: 340ms;
+  --jf-motion-fast: 140ms;
+  --jf-motion-base: 180ms;
+  --jf-motion-slow: 240ms;
   --jf-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -516,15 +516,16 @@ select,
     transform var(--jf-motion-base) var(--jf-motion-ease);
 }
 
-button:active,
-[role='button']:active {
-  transform: scale(0.985);
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled):not(.jf-workspace-toggle):active {
+    scale: 0.985;
+  }
 }
 
 /* Chrome/Edge: troca de tema usando snapshot da página inteira. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 520ms;
+  animation-duration: 280ms;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -691,7 +692,7 @@ html.jf-theme-fallback #root {
 @media (min-width: 1024px) {
   .jf-workspace-shell {
     margin-right: var(--jf-workspace-side, 0px);
-    transition: margin-right 280ms var(--jf-motion-ease);
+    transition: margin-right 240ms var(--jf-motion-ease);
   }
   .jf-workspace-main {
     min-width: 0;
@@ -749,7 +750,7 @@ html.jf-theme-fallback #root {
 
 /* V49.0.2: fixed drawer outside transformed page; stable hit target. */
 .jf-workspace-drawer {
-  transition: width 280ms var(--jf-motion-ease);
+  transition: width 240ms var(--jf-motion-ease);
 }
 .jf-workspace-toggle,
 .jf-workspace-toggle:active {
@@ -770,5 +771,24 @@ html.jf-theme-fallback #root {
   .jf-workspace-drawer,
   .jf-workspace-shell {
     transition: none;
+  }
+}
+
+/* V49.1 - Motion and interaction refinements */
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition-property:
+      background-color, color, border-color, box-shadow, opacity, transform, scale;
+  }
+}
+
+.jf-workspace-toggle,
+.jf-workspace-toggle:active {
+  scale: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:active {
+    scale: none;
   }
 }
