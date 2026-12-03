@@ -6,13 +6,17 @@ function saoPauloDay(value) {
   if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
     const parsed = new Date(value + 'T00:00:00.000Z');
     return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
-      ? value : null;
+      ? value
+      : null;
   }
 
   if (typeof value === 'string') {
     // Reject ambiguous local timestamps and invalid calendar days.
-    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ||
-        !saoPauloDay(value.slice(0, 10))) return null;
+    if (
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ||
+      !saoPauloDay(value.slice(0, 10))
+    )
+      return null;
   }
 
   let date = null;
@@ -20,7 +24,11 @@ function saoPauloDay(value) {
   if (value instanceof Date) {
     date = value;
   } else if (typeof value.toDate === 'function') {
-    try { date = value.toDate(); } catch { return null; }
+    try {
+      date = value.toDate();
+    } catch {
+      return null;
+    }
   } else if (typeof value === 'string' || typeof value === 'number') {
     date = new Date(value);
   }
@@ -54,8 +62,12 @@ function isOpenRideForDay(ride, userId, day) {
   const created = saoPauloDay(ride.created_at);
 
   const invalid = (raw, parsed) => raw != null && raw !== '' && !parsed;
-  if (invalid(ride.scheduled_for, scheduled) || invalid(ride.assigned_at, assigned) ||
-      invalid(ride.created_at, created)) return true;
+  if (
+    invalid(ride.scheduled_for, scheduled) ||
+    invalid(ride.assigned_at, assigned) ||
+    invalid(ride.created_at, created)
+  )
+    return true;
   if (scheduled && scheduled > day) return false;
   if (scheduled === day || assigned === day) return true;
 
