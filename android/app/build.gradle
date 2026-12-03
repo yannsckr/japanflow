@@ -7,8 +7,8 @@ android {
         applicationId "com.japanflow.mobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 15
-        versionName "1.0.14"
+        versionCode 20
+        versionName "1.0.19"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,10 +16,28 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            def keyPath = System.getenv("JAPANFLOW_RELEASE_KEYSTORE")
+            def storePass = System.getenv("JAPANFLOW_RELEASE_STORE_PASSWORD")
+            def keyPass = System.getenv("JAPANFLOW_RELEASE_KEY_PASSWORD")
+
+            if (keyPath && storePass && keyPass) {
+                storeFile file(keyPath)
+                storePassword storePass
+                keyAlias "japanflow"
+                keyPassword keyPass
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig signingConfigs.release
             minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile(
+                'proguard-android.txt'
+            ), 'proguard-rules.pro'
         }
     }
 }
