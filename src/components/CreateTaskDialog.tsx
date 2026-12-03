@@ -989,7 +989,7 @@ const CreateTaskDialog = ({ preselectedAssignee, mode = 'task' }: CreateTaskDial
       }}
     >
       <DialogTrigger asChild>
-        <Button size="sm" variant={isOrderDialog ? 'outline' : 'default'} className="gap-1.5">
+        <Button size="sm" variant={isOrderDialog ? 'default' : 'outline'} className="gap-1.5">
           {isOrderDialog ? <Package className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
           {isOrderDialog ? 'Novo Pedido' : 'Nova Tarefa'}
         </Button>
