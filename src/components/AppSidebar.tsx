@@ -382,7 +382,7 @@ const AppSidebar = ({
     <aside
       style={!mobile ? { width: collapsed ? 72 : width } : undefined}
       className={cn(
-        'relative sidebar-gradient flex h-[100dvh] min-h-[100dvh] max-h-[100dvh] shrink-0 flex-col overflow-hidden border-r border-sidebar-border text-sidebar-foreground transition-[width] duration-220 ease-premium',
+        'relative sidebar-gradient flex h-[100dvh] min-h-[100dvh] max-h-[100dvh] shrink-0 flex-col overflow-hidden border-r border-sidebar-border text-sidebar-foreground transition-[width] duration-[240ms] ease-premium',
         mobile ? 'w-[min(90vw,328px)]' : collapsed ? 'w-[72px]' : ''
       )}
     >
@@ -434,7 +434,7 @@ const AppSidebar = ({
               <img
                 src={sidebarLogo}
                 alt="JapanFlow"
-                className="h-9 w-auto max-w-[148px] object-contain transition-opacity duration-300"
+                className="h-9 w-auto max-w-[148px] object-contain transition-opacity duration-150"
               />
             </button>
             {!mobile && (
@@ -656,7 +656,7 @@ const AppSidebar = ({
           </>
         )}
       </nav>
-      <div className="sticky bottom-0 z-10 shrink-0 border-t border-sidebar-border/80 bg-sidebar-background/95 p-2 backdrop-blur-md">
+      <div className="sticky bottom-0 z-10 shrink-0 border-t border-sidebar-border/80 bg-sidebar-background/95 p-2 backdrop-blur-sm">
         <div
           className={cn(
             'flex items-center rounded-xl',

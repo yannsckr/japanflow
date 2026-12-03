@@ -436,7 +436,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!user) return [];
       const username = (user.username || '').trim().toLowerCase().replace(/_+$/, '');
       const isWilliam = user.id === 'emp-12' || username === 'william';
-      const receivesExpedicaoOrders = username === 'ryan' || username === 'julio';
       return tasks.filter((task) => {
         // William nao recebe pedidos gerais, mas recebe etiquetas Correios destinadas a ele.
         if (isWilliam && task.sector === 'expedicao') {
@@ -445,10 +444,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const isCorreiosLabel = /etiqueta\s+(sedex|pac)\s*:/i.test(task.title);
           if (!isAssignedToWilliam || !isCorreiosLabel) return false;
         }
-        // Pedidos gerais da Expedicao ficam nos quadros de Ryan e Julio.
-        const isGeneralExpedicaoTask =
-          task.sector === 'expedicao' && !task.assigneeId && !task.assigneeIds?.length;
-        if (isGeneralExpedicaoTask && !receivesExpedicaoOrders) return false;
         return belongsToTaskBoard(task, user, aliases);
       });
     },
