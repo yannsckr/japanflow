@@ -1,4 +1,10 @@
 /* JapanFlow Motoboys – escopo Android; a interface BOREAL permanece intocada. */
+.jm-app.jm-web {
+  min-height: 100vh;
+  height: 100vh;
+  min-height: 100dvh;
+  height: 100dvh;
+}
 .jm-app {
   --jm-red: #d8191c;
   --jm-text: #1e1e21;

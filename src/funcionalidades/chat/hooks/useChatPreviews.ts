@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { db } from '@/lib/firebase';
+import { canUsePrivateChat } from '@/lib/operationalUserVisibility';
 import { useChatUnreadCounts } from '@/hooks/useChatUnreadCounts';
 import {
   collection,
@@ -31,7 +32,7 @@ const toIso = (value: any): string => {
 
 export function useChatPreviews(
   currentUsername: string | null,
-  directory?: Array<{ id: string; username: string }>
+  directory?: Array<{ id: string; username: string; active?: boolean }>
 ) {
   const [previews, setPreviews] = useState<ChatPreview[]>([]);
   const [usersMap, setUsersMap] = useState({
@@ -59,7 +60,10 @@ export function useChatPreviews(
     if (directory) {
       const idToUsername = new Map<string, string>();
       const usernameToId = new Map<string, string>();
+      const viewer = directory.find((user) => user.username === currentUsername)?.id;
       directory.forEach((user) => {
+        if (user.active === false || (user.id !== viewer && !canUsePrivateChat(viewer, user.id)))
+          return;
         const name = user.username?.trim();
         if (!name) return;
         idToUsername.set(user.id, name);
@@ -74,8 +78,14 @@ export function useChatPreviews(
         const idToUsername = new Map<string, string>();
         const usernameToId = new Map<string, string>();
 
+        const viewer = snapshot.docs.find((entry) => entry.data().username === currentUsername)?.id;
         snapshot.docs.forEach((userDoc) => {
           const data = userDoc.data();
+          if (
+            data.active === false ||
+            (userDoc.id !== viewer && !canUsePrivateChat(viewer, userDoc.id))
+          )
+            return;
           const username = String(data.username || '').trim();
           if (!username) return;
           idToUsername.set(userDoc.id, username);
@@ -88,7 +98,7 @@ export function useChatPreviews(
     );
 
     return () => unsubscribe();
-  }, [directory]);
+  }, [directory, currentUsername]);
 
   useEffect(() => {
     discoveryGeneration.current += 1;

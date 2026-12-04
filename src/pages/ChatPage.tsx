@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Archive, BellOff, MessageSquare, Pin, Star, UsersRound } from 'lucide-react';
 
 import { useApp } from '@/contexts/AppContext';
+import { canUsePrivateChat } from '@/lib/operationalUserVisibility';
 import ChatPanel from '@/funcionalidades/chat/componentes/ChatPanel';
 import { User, Sector, SECTOR_LABELS } from '@/types';
 import { cn } from '@/lib/utils';
@@ -229,7 +230,8 @@ const ChatPage = ({
   const { getPreference, updatePreference } = useChatPreferences(currentUser?.id);
 
   const activeUsers = useMemo(
-    () => users.filter((user) => user.active !== false && user.id !== currentUser?.id),
+    () =>
+      users.filter((user) => user.active !== false && canUsePrivateChat(currentUser?.id, user.id)),
     [users, currentUser?.id]
   );
 
@@ -240,6 +242,15 @@ const ChatPage = ({
 
   const { totalUnread: privateUnreadTotal } = useUnreadMessages(currentUser?.id || null);
   const selectedPreview = selectedUser ? previewByUsername.get(selectedUser.username) : undefined;
+
+  useEffect(() => {
+    if (selectedUser && !activeUsers.some((user) => user.id === selectedUser.id)) {
+      setSelectedUser(null);
+    }
+    if (contextMenu && !activeUsers.some((user) => user.id === contextMenu.user.id)) {
+      setContextMenu(null);
+    }
+  }, [activeUsers, selectedUser, contextMenu]);
 
   const conversationUsers = useMemo(() => {
     return activeUsers

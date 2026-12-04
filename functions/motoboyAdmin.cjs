@@ -1,6 +1,7 @@
 'use strict';
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
+const { assertTestRiderAccess } = require('./motoboyTestRiderAccess.cjs');
 const db = getFirestore();
 const { carryOpenRides } = require('./motoboyBacklogClose.cjs');
 const fail = (message) => {
@@ -120,13 +121,18 @@ exports.motoboyAdmin = onCall(
       );
       return {
         users: users.docs
-          .filter((d) => d.data().active !== false)
+          .filter(
+            (d) =>
+              d.data().active !== false &&
+              (d.id !== 'emp-1794837590732' || who.uid === 'emp-1786105180740')
+          )
           .map((d) => ({ id: d.id, name: d.data().name || d.id, enabled: enabled.has(d.id) })),
       };
     }
     if (input.action === 'grant') {
       if (!who.admin) throw new HttpsError('permission-denied', 'Somente administradores.');
       const uid = id(input.userId);
+      assertTestRiderAccess(who.uid, uid);
       if (typeof input.enabled !== 'boolean') fail('Permissão inválida.');
       const reason = str(input.reason, 500);
       if (reason.length < 5) fail('Justificativa obrigatória.');
@@ -154,6 +160,7 @@ exports.motoboyAdmin = onCall(
       return { ok: true };
     }
     const uid = id(input.userId);
+    assertTestRiderAccess(who.uid, uid);
     const day = input.day;
     if (
       typeof day !== 'string' ||
@@ -316,6 +323,7 @@ exports.motoboyAdmin = onCall(
       )
         fail('Nome e valor válidos são obrigatórios.');
       const targetId = id(p.assigned_to);
+      assertTestRiderAccess(who.uid, targetId);
       await db.runTransaction(async (tx) => {
         await actor(request, tx);
         const old = await tx.get(ref);

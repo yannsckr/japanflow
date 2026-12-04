@@ -64,10 +64,12 @@ export default function MotoboyJourneyManager({
   userId,
   showActions,
   hasOpenRides,
+  web = false,
 }: {
   userId: string;
   showActions: boolean;
   hasOpenRides: boolean;
+  web?: boolean;
 }) {
   const [now, setNow] = useState(() => new Date());
   const [journey, setJourney] = useState<Journey | null>(null);
@@ -378,25 +380,69 @@ export default function MotoboyJourneyManager({
               <span className="block text-sm font-medium">Foto do odômetro *</span>
 
               <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={busy || cameraBusy}
-                  className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-muted/40 px-3 py-3 text-xs font-semibold transition-colors hover:bg-muted/70 disabled:opacity-50"
-                  onClick={() => void takeOdometerPhoto(CameraSource.Camera)}
-                >
-                  <CameraIcon size={23} className="text-primary" />
-                  Tirar foto
-                </button>
+                {web ? (
+                  <>
+                    {[true, false].map((camera) => (
+                      <label
+                        key={String(camera)}
+                        className="relative flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-muted/40 px-3 py-3 text-xs font-semibold"
+                      >
+                        {camera ? (
+                          <CameraIcon size={23} className="text-primary" />
+                        ) : (
+                          <ImagePlus size={23} className="text-primary" />
+                        )}
+                        {camera ? 'Tirar foto' : 'Carregar imagem'}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          capture={camera ? 'environment' : undefined}
+                          disabled={busy || cameraBusy}
+                          aria-label={
+                            camera ? 'Tirar foto do odômetro' : 'Carregar imagem do odômetro'
+                          }
+                          className="absolute inset-0 h-full w-full opacity-0"
+                          onChange={(event) => {
+                            const image = event.currentTarget.files?.[0];
+                            event.currentTarget.value = '';
+                            if (!image) return;
+                            if (
+                              !/^image\/(jpeg|png|webp)$/.test(image.type) ||
+                              image.size === 0 ||
+                              image.size > 8 * 1024 * 1024
+                            ) {
+                              toast.error('Selecione uma imagem JPG, PNG ou WebP de até 8 MB.');
+                              return;
+                            }
+                            setPhoto(image);
+                          }}
+                        />
+                      </label>
+                    ))}
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      disabled={busy || cameraBusy}
+                      className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-muted/40 px-3 py-3 text-xs font-semibold transition-colors hover:bg-muted/70 disabled:opacity-50"
+                      onClick={() => void takeOdometerPhoto(CameraSource.Camera)}
+                    >
+                      <CameraIcon size={23} className="text-primary" />
+                      Tirar foto
+                    </button>
 
-                <button
-                  type="button"
-                  disabled={busy || cameraBusy}
-                  className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-muted/40 px-3 py-3 text-xs font-semibold transition-colors hover:bg-muted/70 disabled:opacity-50"
-                  onClick={() => void takeOdometerPhoto(CameraSource.Photos)}
-                >
-                  <ImagePlus size={23} className="text-primary" />
-                  Carregar imagem
-                </button>
+                    <button
+                      type="button"
+                      disabled={busy || cameraBusy}
+                      className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-muted/40 px-3 py-3 text-xs font-semibold transition-colors hover:bg-muted/70 disabled:opacity-50"
+                      onClick={() => void takeOdometerPhoto(CameraSource.Photos)}
+                    >
+                      <ImagePlus size={23} className="text-primary" />
+                      Carregar imagem
+                    </button>
+                  </>
+                )}
               </div>
 
               {cameraBusy ? (

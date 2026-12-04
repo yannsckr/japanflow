@@ -4,6 +4,7 @@ const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { canManage, schedule, matches } = require('./motoboyBacklogManageCore.cjs');
 const { linkedTaskId } = require('./motoboyBacklogCore.cjs');
 const { isExclusiveTask } = require('./motoboyBacklogSafety.cjs');
+const { assertTestRiderAccess } = require('./motoboyTestRiderAccess.cjs');
 const db = getFirestore();
 const validId = (id) => typeof id === 'string' && /^[\w-]{1,180}$/.test(id);
 const fail = (message) => {
@@ -33,6 +34,7 @@ exports.motoboyBacklogManage = onCall(
       const actor = (await tx.get(db.doc('users/' + link.user_id))).data();
       if (!canManage(link, actor))
         throw new HttpsError('permission-denied', 'Somente Administracao e Expedicao autorizada.');
+      assertTestRiderAccess(link.user_id, targetId);
       const target = (await tx.get(db.doc('users/' + targetId))).data();
       if (
         !target ||
@@ -71,6 +73,7 @@ exports.motoboyBacklogManage = onCall(
         const e = entries[i].data();
         const r = rides[i].data();
         const t = tasks[i];
+        assertTestRiderAccess(link.user_id, e?.original_user_id);
         if (!matches(e, r, entries[i].id)) fail('Pendencia alterada. Atualize a lista.');
         if (r.proof_url || r.completed_at)
           fail('Corrida com comprovante ou conclusao: revise administrativamente.');

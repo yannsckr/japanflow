@@ -7,6 +7,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AppProvider } from '@/contexts/AppContext';
 import AppLayout from '@/components/AppLayout';
 const LoginPage = lazy(() => import('@/pages/LoginPage'));
+const MobileWebPage = lazy(() => import('@/pages/MobileWebPage'));
 const AdminPage = lazy(() => import('@/pages/AdminPage'));
 const AdminMonitorPage = lazy(() => import('@/pages/AdminMonitorPage'));
 const EmployeeBoardPage = lazy(() => import('@/pages/EmployeeBoardPage'));
@@ -49,6 +50,7 @@ const App = () => (
           <Suspense fallback={<CarregandoPagina />}>
             <Routes>
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/mobile" element={<MobileWebPage />} />
               <Route element={<AppLayout />}>
                 <Route path="/admin" element={<AdminPage />} />
                 <Route path="/admin/monitor" element={<AdminMonitorPage />} />

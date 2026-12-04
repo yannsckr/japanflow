@@ -183,12 +183,16 @@ export default function MotoboyMonthlyReports({
             motoboys,
             sources.journeys.records.map((r) => r.data),
             sources.rides.records,
-            sources.history.records
+            sources.history.records,
+            true
           )
         : [],
     [month, motoboys, sources]
   );
-  const filtered = sections.filter((s) => selected === 'all' || s.person.id === selected);
+  const effectiveSelected = sections.some((s) => s.person.id === selected) ? selected : 'all';
+  const filtered = sections.filter(
+    (s) => effectiveSelected === 'all' || s.person.id === effectiveSelected
+  );
   const totals = {
     completed: filtered.reduce((sum, s) => sum + s.totalCompleted, 0),
     assigned: filtered.reduce((sum, s) => sum + s.totalAssigned, 0),
@@ -213,7 +217,7 @@ export default function MotoboyMonthlyReports({
           : await buildMonthlyXlsx(filtered, month, exportOptions);
       downloadReport(
         blob,
-        `JapanFlow-Acompanhamento-${month}-${selected === 'all' ? 'Todos' : selected.replace(/[^a-zA-Z0-9_-]/g, '_')}.${format}`
+        `JapanFlow-Acompanhamento-${month}-${effectiveSelected === 'all' ? 'Todos' : effectiveSelected.replace(/[^a-zA-Z0-9_-]/g, '_')}.${format}`
       );
       toast.success('Relatório exportado.');
     } catch (error) {
@@ -304,7 +308,7 @@ export default function MotoboyMonthlyReports({
           className="h-10 min-w-[160px] flex-1 rounded-xl"
         />
         <Select
-          value={selected}
+          value={effectiveSelected}
           onValueChange={(value) => {
             setSelected(value);
             setExpanded(null);
@@ -537,7 +541,7 @@ export default function MotoboyMonthlyReports({
               <div className="space-y-5">
                 {visible.map((section) => (
                   <div key={section.person.id}>
-                    {selected === 'all' && (
+                    {effectiveSelected === 'all' && (
                       <h3 className="mb-2 text-sm font-semibold">{section.person.name}</h3>
                     )}
                     <div className="overflow-x-auto">

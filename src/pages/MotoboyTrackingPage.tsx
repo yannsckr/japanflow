@@ -130,7 +130,11 @@ function IndividualMap({ session, name, now }: { session: Session; name: string;
 export default function MotoboyTrackingPage() {
   const { currentUser, users } = useApp();
   const authorized = currentUser?.role === 'admin' || currentUser?.id === 'emp-1';
-  const [sessions, setSessions] = useState<Session[]>([]);
+  const [allSessions, setSessions] = useState<Session[]>([]);
+  const sessions = useMemo(
+    () => allSessions.filter((s) => users.some((u) => u.id === s.userId && u.active !== false)),
+    [allSessions, users]
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());

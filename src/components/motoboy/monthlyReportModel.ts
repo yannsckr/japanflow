@@ -240,11 +240,13 @@ export function buildMonthlyReport(
   people: Person[],
   journeys: Raw[],
   rides: RideRecord[],
-  history: HistoryRecord[]
+  history: HistoryRecord[],
+  restrictToPeople = false
 ): MonthlySection[] {
   const byUser = new Map<string, Map<string, DayReport>>();
   const names = new Map(people.map((p) => [p.id, p.name]));
   const getDay = (id: string, day: string) => {
+    if (restrictToPeople && !names.has(id)) return null;
     if (!id || !day.startsWith(`${month}-`) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
     if (!byUser.has(id)) byUser.set(id, new Map());
     const rows = byUser.get(id)!;

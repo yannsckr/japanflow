@@ -65,7 +65,9 @@ const CorridasPage = () => {
     userSectors.includes('motoboys' as Sector) ||
     isPatricia ||
     isFinanceiro;
-  const motoboys = users.filter((u) => u.sectors?.includes('motoboys' as Sector));
+  const motoboys = users.filter(
+    (u) => u.active !== false && u.sectors?.includes('motoboys' as Sector)
+  );
   const getName = (id: string) => users.find((u) => u.id === id)?.name || id;
 
   const currentMonday = useMemo(() => {
@@ -93,12 +95,22 @@ const CorridasPage = () => {
   // Filter assignments for this week (motoboys only see their own)
   const weekAssignments = useMemo(() => {
     return motoboyAssignments.filter((ma) => {
+      if (ma.assignedTo && !users.some((u) => u.id === ma.assignedTo && u.active !== false))
+        return false;
       const dateStr = getEffectiveDate(ma);
       const inWeek = dateStr >= mondayStr && dateStr <= sundayStr;
       if (isMotoboy) return inWeek && ma.assignedTo === currentUser?.id;
       return inWeek;
     });
-  }, [motoboyAssignments, mondayStr, sundayStr, isMotoboy, currentUser?.id, getEffectiveDate]);
+  }, [
+    motoboyAssignments,
+    mondayStr,
+    sundayStr,
+    isMotoboy,
+    currentUser?.id,
+    getEffectiveDate,
+    users,
+  ]);
 
   // Apply search and additional filters
   const filteredAssignments = useMemo(() => {

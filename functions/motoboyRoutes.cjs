@@ -3,6 +3,7 @@ const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { defineSecret } = require('firebase-functions/params');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { randomUUID } = require('node:crypto');
+const { assertTestRiderAccess } = require('./motoboyTestRiderAccess.cjs');
 const db = getFirestore();
 const googleKey = defineSecret('GOOGLE_MAPS_SERVER_KEY');
 const ORIGIN = Object.freeze({
@@ -83,6 +84,7 @@ exports.googleRoutePlanner = onCall(cfg, async (request) => {
     const first = await db.doc(`motoboy_assignments/${rideId}`).get();
     if (!first.exists) throw new HttpsError('not-found', 'Corrida não encontrada.');
     const main = first.data();
+    assertTestRiderAccess(userId, main.assigned_to);
     if (main.status === 'backlog')
       throw new HttpsError('failed-precondition', 'Corrida aguardando realocacao.');
     const owner = main.assigned_to === userId;
@@ -233,6 +235,7 @@ exports.googleRoutePlanner = onCall(cfg, async (request) => {
     const snapshot = await ref.get();
     if (!snapshot.exists) throw new HttpsError('not-found', 'Corrida não encontrada.');
     const ride = snapshot.data();
+    assertTestRiderAccess(userId, ride.assigned_to);
     if (ride.status === 'backlog')
       throw new HttpsError('failed-precondition', 'Corrida aguardando realocacao.');
     if (ride.assigned_to !== userId && ride.assigned_by !== userId) {
@@ -306,6 +309,7 @@ exports.googleRoutePlanner = onCall(cfg, async (request) => {
       if (
         !latest.exists ||
         latest.data().status === 'backlog' ||
+        latest.data().assigned_to !== ride.assigned_to ||
         latest.data().location !== ride.location ||
         latest.data().route_id
       )
@@ -453,6 +457,7 @@ exports.googleRoutePlanner = onCall(cfg, async (request) => {
     const ids = stops.map((s) => s.assignmentId);
     if (new Set(ids).size !== ids.length || ids.some((id) => id.includes('/')))
       throw new HttpsError('invalid-argument', 'Corrida duplicada ou inválida.');
+    assertTestRiderAccess(callerId, motoboyId);
     const target = await db.doc(`users/${motoboyId}`).get();
     if (
       !target.exists ||

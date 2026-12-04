@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useApp } from '@/contexts/AppContext';
+import { canSeeOperationalUser } from '@/lib/operationalUserVisibility';
 import { useDepartmental } from '@/hooks/useDepartmental';
 import { useFeaturePermissions } from '@/hooks/useFeaturePermissions';
 import { db } from '@/lib/firebase';
@@ -86,7 +87,7 @@ const MotoboyTimer = ({ startTime }: { startTime: string }) => {
 };
 
 const DepartmentalPage = () => {
-  const { currentUser, users } = useApp();
+  const { currentUser, authenticatedUser, users } = useApp();
   const dept = useDepartmental();
   const [activeDepartmentTab, setActiveDepartmentTab] = useState<string | null>(null);
   const featPerms = useFeaturePermissions();
@@ -172,6 +173,9 @@ const DepartmentalPage = () => {
 
   if (!currentUser) return null;
 
+  const visibleMotoboyAssignments = dept.motoboyAssignments.filter((ride) =>
+    canSeeOperationalUser(authenticatedUser?.id, ride.assignedTo)
+  );
   const getName = (id: string) => users.find((u) => u.id === id)?.name || id;
   const motoboys = users.filter(
     (u) => u.active !== false && u.sectors?.includes('motoboys' as Sector)
@@ -995,7 +999,7 @@ const DepartmentalPage = () => {
         {canSeeMotoboy && (
           <TabsContent value="motoboy" className="min-w-0 space-y-3">
             <MotoboyOperationsDashboard
-              assignments={dept.motoboyAssignments}
+              assignments={visibleMotoboyAssignments}
               motoboys={motoboys}
               currentUserId={currentUser.id}
               canManage={canManageMotoboy}
@@ -1034,13 +1038,13 @@ const DepartmentalPage = () => {
                     {userSectors.includes('motoboys' as Sector) && (
                       <MotoboyLocationSharing
                         userId={currentUser.id}
-                        assignments={dept.motoboyAssignments}
+                        assignments={visibleMotoboyAssignments}
                       />
                     )}
                     <UnifyRidesDialog
                       open={unifyOpen}
                       onOpenChange={setUnifyOpen}
-                      assignments={dept.motoboyAssignments}
+                      assignments={visibleMotoboyAssignments}
                       currentUserId={currentUser.id}
                       getName={getName}
                     />
@@ -1109,13 +1113,13 @@ const DepartmentalPage = () => {
                         !isAdmin &&
                         !userSectors.includes('expedicao' as Sector);
                       let visibleAssignments = isMotoboy
-                        ? dept.motoboyAssignments.filter(
+                        ? visibleMotoboyAssignments.filter(
                             (ma) =>
                               (ma.assignedTo === currentUser.id || ma.assignedTo === null) &&
                               ma.status !== 'pending_approval' &&
                               ma.status !== 'backlog'
                           )
-                        : dept.motoboyAssignments.filter(
+                        : visibleMotoboyAssignments.filter(
                             (ma) => ma.status !== 'pending_approval' && ma.status !== 'backlog'
                           );
 

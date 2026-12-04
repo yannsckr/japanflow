@@ -83,8 +83,13 @@ export default function MotoboyPositionsMap({
     return () => window.clearInterval(id);
   }, []);
   const positions = useMemo(
-    () => sessions.filter((s) => selectedId === 'all' || s.userId === selectedId),
-    [sessions, selectedId]
+    () =>
+      sessions.filter(
+        (s) =>
+          motoboys.some((m) => m.id === s.userId) &&
+          (selectedId === 'all' || s.userId === selectedId)
+      ),
+    [sessions, selectedId, motoboys]
   );
   const selectedName = (id: string) => motoboys.find((m) => m.id === id)?.name || 'Motoboy';
 

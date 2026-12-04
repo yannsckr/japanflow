@@ -5,6 +5,8 @@ import app, { db } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
+import { useApp } from '@/contexts/AppContext';
+import { canSeeOperationalUser } from '@/lib/operationalUserVisibility';
 
 type Entry = {
   id: string;
@@ -32,6 +34,7 @@ export default function MotoboyBacklogPanel({
 }: {
   motoboys: Array<{ id: string; name: string }>;
 }) {
+  const { authenticatedUser } = useApp();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -67,7 +70,12 @@ export default function MotoboyBacklogPanel({
       }
     );
   }, [view]);
-  const visible = entries
+  const allowedEntries = entries.filter(
+    (e) =>
+      canSeeOperationalUser(authenticatedUser?.id, e.original_user_id) &&
+      canSeeOperationalUser(authenticatedUser?.id, e.rescheduled_user_id)
+  );
+  const visible = allowedEntries
     .filter(
       (e) =>
         (!person || e.original_user_id === person) &&
@@ -79,14 +87,14 @@ export default function MotoboyBacklogPanel({
         (a.original_day || '').localeCompare(b.original_day || '') || a.id.localeCompare(b.id)
     );
   const ids = selected.filter((id) => visible.some((e) => e.id === id));
-  const name = (id: string) => motoboys.find((m) => m.id === id)?.name || id;
+  const name = (id: string) => motoboys.find((m) => m.id === id)?.name || 'Motoboy inativo';
   const submit = async () => {
     if (
       !confirmed ||
       busy ||
       !ids.length ||
       ids.length > 20 ||
-      !target ||
+      !motoboys.some((m) => m.id === target) ||
       day <= today() ||
       !time ||
       view !== 'waiting'
@@ -153,7 +161,7 @@ export default function MotoboyBacklogPanel({
             }}
           >
             <option value="">Todos</option>
-            {[...new Set(entries.map((e) => e.original_user_id))].map((id) => (
+            {[...new Set(allowedEntries.map((e) => e.original_user_id))].map((id) => (
               <option key={id} value={id}>
                 {name(id)}
               </option>

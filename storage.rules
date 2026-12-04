@@ -58,10 +58,21 @@ service firebase.storage {
         );
     }
 
+    function hf03PrivateUpload(userA, userB) {
+      let other = currentUserId() == userA ? userB : userA;
+      let p = /databases/(default)/documents/users/$(other);
+      return userA != userB
+        && ((userA != 'emp-1794837590732' && userB != 'emp-1794837590732')
+          || (userA == 'emp-1786105180740' && userB == 'emp-1794837590732')
+          || (userA == 'emp-1794837590732' && userB == 'emp-1786105180740'))
+        && firestore.exists(p) && firestore.get(p).data.get('active', true) != false;
+    }
+
     match /attachments/chat/private/{userA}/{userB}/{filePath=**} {
       allow read: if isParticipant(userA, userB);
 
       allow create: if isParticipant(userA, userB)
+        && hf03PrivateUpload(userA, userB)
         && resource == null
         && validUpload();
 

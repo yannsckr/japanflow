@@ -13,7 +13,7 @@ import { db } from '@/lib/firebase';
 import { cleanJourneyGpsPoint } from '@/lib/motoboyJourneyGps';
 import { measureGpsSegment, type GpsSample } from '@/lib/motoboyTelemetry';
 import { appendGpsPoint, readGpsQueue, storeGpsQueue } from '@/lib/motoboyGpsQueue';
-import { subscribeNativeLocationSample } from './nativeLocation';
+import { subscribeNativeLocationSample, type NativePosition } from './nativeLocation';
 import { startNativeGpsTransport, stopNativeGpsTransport } from './nativeGpsTransport';
 import type { Ride } from './useMotoboyRides';
 
@@ -22,7 +22,7 @@ import type { Ride } from './useMotoboyRides';
  * Nao inicia GPS por conta propria: respeita o opt-in e o watcher nativo existente.
  * A sessao em memoria e a contagem sao indicativas; regras do Firestore exigem jornada valida.
  */
-export function useJourneyGpsRecording(userId: string | undefined, rides: Ride[]) {
+export function useJourneyGpsRecording(userId: string | undefined, rides: Ride[], web = false) {
   const day = useJourneyDay();
   const activeRides = rides.filter((r) => r.status === 'accepted');
   const rideIds = activeRides.map((r) => r.id);
@@ -33,10 +33,12 @@ export function useJourneyGpsRecording(userId: string | undefined, rides: Ride[]
   const lastAt = useRef(0);
   const flushRef = useRef<() => void>(() => undefined);
 
+  const reconcileBrowserGps = useRef<() => void>(() => undefined);
+
   // V46.2: o serviço Android é ativado somente durante jornada + consentimento.
   // Um listener de jornada no SDK nativo continua fiscalizando o estado com WebView suspenso.
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || web) return;
     let journeyActive = false;
     let disposed = false;
     const reconcile = () => {
@@ -77,7 +79,7 @@ export function useJourneyGpsRecording(userId: string | undefined, rides: Ride[]
       window.removeEventListener('japanflow:gps-consent', reconcile);
       void stopNativeGpsTransport().catch(() => undefined);
     };
-  }, [userId, day]);
+  }, [userId, day, web]);
 
   useEffect(() => {
     if (!userId) {
@@ -88,7 +90,13 @@ export function useJourneyGpsRecording(userId: string | undefined, rides: Ride[]
     const journeyId = `${userId}_${day}`;
     const unsubscribe = onSnapshot(
       doc(db, 'motoboy_journeys', journeyId),
+      { includeMetadataChanges: web },
       (snapshot) => {
+        if (web && (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites)) {
+          enabled.current = false;
+          reconcileBrowserGps.current();
+          return;
+        }
         const d = snapshot.data();
         enabled.current =
           !!d?.started_at && !d?.ended_at && (!d?.lunch_started_at || !!d?.lunch_ended_at);
@@ -98,18 +106,21 @@ export function useJourneyGpsRecording(userId: string | undefined, rides: Ride[]
           storeGpsQueue(userId, []);
           void deleteDoc(doc(db, 'motoboy_live_sessions', userId)).catch(() => undefined);
         }
+        reconcileBrowserGps.current();
         if (enabled.current) flushRef.current();
       },
       () => {
         enabled.current = false;
         previous.current = null;
+        reconcileBrowserGps.current();
       }
     );
     return () => {
       enabled.current = false;
+      reconcileBrowserGps.current();
       unsubscribe();
     };
-  }, [userId, day]);
+  }, [userId, day, web]);
 
   useEffect(() => {
     if (!userId) return;
@@ -208,7 +219,7 @@ export function useJourneyGpsRecording(userId: string | undefined, rides: Ride[]
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') void flush();
     }, 30_000);
-    const unsubscribe = subscribeNativeLocationSample((position) => {
+    const onSample = (position: NativePosition) => {
       if (cancelled || journeyDay() !== day || !enabled.current || !consent()) return;
       const point = cleanJourneyGpsPoint(position);
       if (!point || point.timestamp - lastAt.current < 15000) return;
@@ -239,15 +250,63 @@ export function useJourneyGpsRecording(userId: string | undefined, rides: Ride[]
       if (!shouldRecordHistory) return;
       appendGpsPoint(userId, { ...point, rideId });
       void flush();
-    });
+    };
+    let browserWatch: number | null = null;
+    const stopBrowser = () => {
+      if (browserWatch !== null) navigator.geolocation.clearWatch(browserWatch);
+      browserWatch = null;
+      previous.current = null;
+    };
+    const reconcile = () => {
+      if (!web || !navigator.geolocation) return;
+      if (
+        cancelled ||
+        journeyDay() !== day ||
+        !enabled.current ||
+        !consent() ||
+        document.visibilityState !== 'visible'
+      ) {
+        stopBrowser();
+        return;
+      }
+      if (browserWatch !== null) return;
+      browserWatch = navigator.geolocation.watchPosition(
+        (position) => {
+          if (document.visibilityState !== 'visible') return;
+          onSample({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+            accuracy: position.coords.accuracy,
+            time: position.timestamp,
+          });
+        },
+        (error) => {
+          console.warn('[journeyGPS] navegador', error.code);
+          if (error.code === 1) {
+            stopBrowser();
+            localStorage.removeItem(`japanflow:location-opt-in:${userId}`);
+          }
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+      );
+    };
+    const unsubscribe = web ? () => undefined : subscribeNativeLocationSample(onSample);
+    reconcileBrowserGps.current = reconcile;
+    window.addEventListener('japanflow:gps-consent', reconcile);
+    document.addEventListener('visibilitychange', reconcile);
+    reconcile();
     void flush();
     return () => {
       cancelled = true;
       flushRef.current = () => undefined;
+      reconcileBrowserGps.current = () => undefined;
+      stopBrowser();
+      window.removeEventListener('japanflow:gps-consent', reconcile);
+      document.removeEventListener('visibilitychange', reconcile);
       unsubscribe();
       window.removeEventListener('online', onOnline);
       document.removeEventListener('visibilitychange', onVisibility);
       window.clearInterval(interval);
     };
-  }, [userId, day]);
+  }, [userId, day, web]);
 }

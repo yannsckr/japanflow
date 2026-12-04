@@ -8,6 +8,7 @@ import React, {
   useMemo,
 } from 'react';
 import { useLocation } from 'react-router-dom';
+import { canSeeOperationalUser } from '@/lib/operationalUserVisibility';
 import { CreateUserInput } from '@/types';
 import {
   User,
@@ -196,7 +197,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
   // Hooks do Firebase
   const firebaseUsers = useFirebaseUsers(Boolean(authenticatedUser));
-  const users = firebaseUsers.users;
+  // HF03.5: use the real authenticated identity, not the TI acting profile.
+  const users = useMemo(
+    () =>
+      firebaseUsers.users.filter((user) => canSeeOperationalUser(authenticatedUser?.id, user.id)),
+    [firebaseUsers.users, authenticatedUser?.id]
+  );
   const tiUser = useMemo(() => {
     const candidates = users.filter(
       (user) => user.active !== false && user.id !== authenticatedUser?.id
@@ -227,7 +233,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const switchToRyan = useCallback(() => {
     setActingUserId(null);
   }, []);
-  const usersForAutoAssign = users.map((u) => ({ id: u.id, role: u.role, sectors: u.sectors }));
+  const usersForAutoAssign = users
+    .filter((u) => u.active !== false)
+    .map((u) => ({ id: u.id, role: u.role, sectors: u.sectors }));
   const firebaseTasks = useFirebaseTasks(usersForAutoAssign, dataEnabled);
   const tasks = useMemo(
     () =>

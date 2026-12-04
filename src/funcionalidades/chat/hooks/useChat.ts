@@ -23,6 +23,7 @@ import {
 } from 'firebase/firestore';
 import { useApp } from '@/contexts/AppContext';
 import { ChatMessage } from '@/types';
+import { canUsePrivateChat } from '@/lib/operationalUserVisibility';
 
 interface MessageData {
   content: string;
@@ -89,12 +90,20 @@ function toChatMessage(snapshot: QueryDocumentSnapshot<DocumentData>): ChatMessa
 }
 
 export const useChat = () => {
-  const { authenticatedUser: currentUser } = useApp();
+  const { authenticatedUser: currentUser, users } = useApp();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
   const sendMessage = useCallback(
     async (msg: SendMessageInput) => {
-      if (!currentUser?.id) return;
+      if (!currentUser?.id) throw new Error('Sessão inválida.');
+      const recipient = users.find((user) => user.id === msg.receiverId);
+      if (
+        !recipient ||
+        recipient.active === false ||
+        !canUsePrivateChat(currentUser.id, recipient.id)
+      ) {
+        throw new Error('Destinatário indisponível.');
+      }
 
       const newMessage: MessageData = {
         content: msg.content,
@@ -121,7 +130,7 @@ export const useChat = () => {
         messageRef = await addDoc(collection(db, 'messages'), newMessage);
       } catch (error) {
         console.error('Erro ao enviar mensagem:', error);
-        return;
+        throw error;
       }
 
       try {
@@ -146,7 +155,7 @@ export const useChat = () => {
         console.warn('Mensagem enviada, mas a notificação interna falhou:', error);
       }
     },
-    [currentUser?.id, currentUser?.name, currentUser?.username]
+    [currentUser?.id, currentUser?.name, currentUser?.username, users]
   );
 
   const reactToMessage = useCallback(

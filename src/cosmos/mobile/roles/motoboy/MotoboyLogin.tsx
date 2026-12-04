@@ -8,8 +8,9 @@ import logoDark from '@/assets/japanflow-logo-dark.png';
 import markDark from '@/assets/japanflow-mark-dark.png';
 import './motoboy.css';
 import { isMotoboyUser } from './motoboyAccess';
+import { isMobileWebUser } from './mobileWebAccess';
 
-export default function MotoboyLogin() {
+export default function MotoboyLogin({ web = false }: { web?: boolean }) {
   const { login, logout, authLoading } = useApp();
   const navigate = useNavigate();
   const [username, setUsername] = useState('');
@@ -24,9 +25,13 @@ export default function MotoboyLogin() {
     setError('');
     try {
       const user = await login(username.trim(), password);
-      if (!isMotoboyUser(user)) {
+      if (!isMotoboyUser(user) || (web && !isMobileWebUser(user))) {
         await logout();
-        setError('Este aplicativo é exclusivo para usuários com cargo de motoboy.');
+        setError(
+          web
+            ? 'Conta não autorizada para o Mobile Web.'
+            : 'Este aplicativo é exclusivo para usuários com cargo de motoboy.'
+        );
         return;
       }
       // Preservar a mesma restricao de rede do login web existente.
@@ -38,7 +43,7 @@ export default function MotoboyLogin() {
           return;
         }
       }
-      navigate('/motoboy', { replace: true });
+      navigate(web ? '/mobile' : '/motoboy', { replace: true });
     } catch (reason) {
       console.warn('Falha no login mobile:', reason);
       setError('Não foi possível entrar. Confira suas credenciais.');

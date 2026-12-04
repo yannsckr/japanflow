@@ -67,6 +67,16 @@ service cloud.firestore {
         );
     }
 
+    // HF04: server authorization probe, no document or client writes required.
+    match /mobile_web_access/{userId} {
+      allow get: if isActive() && userId == 'emp-1796132115147'
+        && currentUserId() == userId && exists(currentUserPath())
+        && get(currentUserPath()).data.get('active', true) == true
+        && get(currentUserPath()).data.get('role', '') != 'admin'
+        && get(currentUserPath()).data.get('sectors', []).hasAny(['motoboys']);
+      allow list, create, update, delete: if false;
+    }
+
     match /user_feature_permissions/{docId} {
       allow read: if isActive();
       allow write: if isAdmin();
@@ -153,6 +163,19 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // HF03/HF03.5: new private traffic only, preserve historic reads.
+    function hf03PrivatePair(a, b) {
+      return (a != 'emp-1794837590732' && b != 'emp-1794837590732')
+        || (a == 'emp-1786105180740' && b == 'emp-1794837590732')
+        || (a == 'emp-1794837590732' && b == 'emp-1786105180740');
+    }
+    function hf03ActiveRecipient(userId) {
+      let p = /databases/$(database)/documents/users/$(userId);
+      return exists(p) && get(p).data.get('active', true) != false;
+    }
+    function hf035MayAssign(userId) {
+      return userId != 'emp-1794837590732' || currentUserId() in ['emp-1786105180740', 'emp-1794837590732'];
+    }
     // Mensagens privadas: apenas remetente e destinatário.
     match /messages/{messageId} {
       function participant(data) {
@@ -169,6 +192,8 @@ service cloud.firestore {
         && request.resource.data.senderId == currentUserId()
         && request.resource.data.receiverId is string
         && request.resource.data.receiverId != currentUserId()
+        && hf03ActiveRecipient(request.resource.data.receiverId)
+        && hf03PrivatePair(currentUserId(), request.resource.data.receiverId)
         && request.resource.data.content is string;
       // Texto enviado é imutável. Autor pode somente apagar logicamente,
       // destinatário pode somente marcar como lida.
@@ -1041,13 +1066,17 @@ service cloud.firestore {
       allow read: if isActive();
       // Operadores designam/alteram; Vendas cria apenas pendencias ligadas a pedidos.
       allow create: if (managesMotoboyRides() || validSalesOrderRide(rideId))
+        && hf035MayAssign(request.resource.data.get('assigned_to', null))
         && request.resource.data.get('status', '') != 'backlog'
         && !request.resource.data.keys().hasAny(['backlog_entry_id', 'backlog_rescheduled_day']);
       allow update: if managesMotoboyRides()
+        && hf035MayAssign(resource.data.get('assigned_to', null))
+        && hf035MayAssign(request.resource.data.get('assigned_to', null))
         && resource.data.get('status', '') != 'backlog'
         && request.resource.data.get('status', '') != 'backlog'
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['backlog_entry_id', 'backlog_rescheduled_day']);
-      allow delete: if managesMotoboyRides() && resource.data.get('status', '') != 'backlog';
+      allow delete: if managesMotoboyRides() && hf035MayAssign(resource.data.get('assigned_to', null))
+        && resource.data.get('status', '') != 'backlog';
     }
 
     // Relatos sao criados pela Function autenticada; equipe autorizada os consulta.
@@ -1069,6 +1098,7 @@ service cloud.firestore {
         && collection != 'site_warranty_receipts'
         && collection != 'warranty_claims'
         && collection != 'warranty_updates'
+        && collection != 'mobile_web_access'
         && collection != 'users'
         && collection != 'auth_links'
         && collection != 'user_feature_permissions'

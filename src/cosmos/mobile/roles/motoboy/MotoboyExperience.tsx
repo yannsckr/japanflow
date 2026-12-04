@@ -249,7 +249,13 @@ function HeaderText({
     </div>
   );
 }
-export default function MotoboyExperience({ initialScreen = 'home' }: { initialScreen?: Screen }) {
+export default function MotoboyExperience({
+  initialScreen = 'home',
+  web = false,
+}: {
+  initialScreen?: Screen;
+  web?: boolean;
+}) {
   const { currentUser, logout, notifications, markNotificationRead } = useApp();
   const navigate = useNavigate();
   const { theme, setTheme } = useThemeToggle();
@@ -258,7 +264,7 @@ export default function MotoboyExperience({ initialScreen = 'home' }: { initialS
   }, [setTheme]);
   const rides = useMotoboyRides(currentUser?.id);
   const operationalDay = useJourneyDay();
-  useJourneyGpsRecording(currentUser?.id, rides.all);
+  useJourneyGpsRecording(currentUser?.id, rides.all, web);
   const [screen, setScreen] = useState<Screen>(initialScreen);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
@@ -414,6 +420,7 @@ export default function MotoboyExperience({ initialScreen = 'home' }: { initialS
           () => {
             setGpsState('ok');
             if (gpsKey) localStorage.setItem(gpsKey, 'true');
+            window.dispatchEvent(new Event('japanflow:gps-consent'));
             toast.success('Localização autorizada no navegador');
           },
           () => {
@@ -513,18 +520,21 @@ export default function MotoboyExperience({ initialScreen = 'home' }: { initialS
   );
   const todayCompleted = todayRides.filter((r) => r.status === 'completed');
   const otaState = useOtaOperationalState({
-    userId: currentUser?.id,
+    userId: web ? undefined : currentUser?.id,
     ridesConfirmed: rides.serverConfirmed && !rides.loading && !rides.error,
     openRides: rides.active.length,
     interfaceBusy: busy || photoBusy || trackingBusy || pushBusy || !!file,
     onHomeScreen: screen === 'home',
   });
 
-  useOtaDeviceReport(currentUser?.id);
-  const otaProgress = useOtaAutomaticUpdate(currentUser?.id, otaState.getOperationalState);
+  useOtaDeviceReport(web ? undefined : currentUser?.id);
+  const otaProgress = useOtaAutomaticUpdate(
+    web ? undefined : currentUser?.id,
+    otaState.getOperationalState
+  );
 
   useEffect(() => {
-    if (!currentUser?.id || !rides.serverConfirmed || rides.loading || rides.error) return;
+    if (web || !currentUser?.id || !rides.serverConfirmed || rides.loading || rides.error) return;
     let disposed = false;
     const check = async () => {
       if (!disposed && (await confirmOtaPilotStartup(true))) window.clearInterval(timer);
@@ -535,15 +545,16 @@ export default function MotoboyExperience({ initialScreen = 'home' }: { initialS
       disposed = true;
       window.clearInterval(timer);
     };
-  }, [currentUser?.id, rides.serverConfirmed, rides.loading, rides.error]);
+  }, [web, currentUser?.id, rides.serverConfirmed, rides.loading, rides.error]);
 
   useEffect(() => {
+    if (web) return;
     document.documentElement.dataset.otaReadiness = otaState.readiness;
 
     return () => {
       delete document.documentElement.dataset.otaReadiness;
     };
-  }, [otaState.readiness]);
+  }, [web, otaState.readiness]);
 
   const todayPending = todayRides.filter((r) => r.status === 'pending').sort(newestFirst);
   const todayActive = todayRides.filter((r) => r.status === 'accepted').sort(newestFirst);
@@ -597,12 +608,13 @@ export default function MotoboyExperience({ initialScreen = 'home' }: { initialS
     />
   );
   return (
-    <main className={`jm-app jm-theme-${theme}`}>
+    <main className={`jm-app jm-theme-${theme}${web ? ' jm-web' : ''}`}>
       <MotoboyJourneyManager
         key={`${currentUser?.id || ''}_${operationalDay}`}
         userId={currentUser?.id || ''}
         showActions={screen === 'home' || screen === 'journey'}
         hasOpenRides={rides.pending.length > 0 || rides.active.length > 0}
+        web={web}
       />
       {online && !rides.loading && !rides.serverConfirmed && (
         <p role="status" className="jm-warning">
@@ -967,20 +979,52 @@ export default function MotoboyExperience({ initialScreen = 'home' }: { initialS
           {top('Comprovante')}
           <div className="jm-scroll jm-page">
             <HeaderText eyebrow="ETAPA FINAL" title="Comprovante de entrega" />
-            <button
-              type="button"
-              className="jm-photo-zone"
-              onClick={() => void takeProofPhoto()}
-              disabled={photoBusy || busy}
-              aria-label="Tirar foto do comprovante"
-            >
-              <Camera size={34} />
-              {preview ? (
-                <img src={preview} alt="Comprovante capturado" />
-              ) : (
-                <b>Tirar foto da notinha</b>
-              )}
-            </button>
+            {web ? (
+              <label className="jm-photo-zone">
+                <Camera size={34} />
+                {preview ? (
+                  <img src={preview} alt="Comprovante capturado" />
+                ) : (
+                  <b>Tirar foto da notinha</b>
+                )}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  capture="environment"
+                  aria-label="Foto da notinha"
+                  disabled={busy}
+                  onChange={(event) => {
+                    const image = event.currentTarget.files?.[0];
+                    event.currentTarget.value = '';
+                    if (!image) return;
+                    if (
+                      !/^image\/(jpeg|png|webp)$/.test(image.type) ||
+                      image.size === 0 ||
+                      image.size > 12 * 1024 * 1024
+                    ) {
+                      toast.error('Selecione uma imagem JPG, PNG ou WebP de até 12 MB.');
+                      return;
+                    }
+                    setFile(image);
+                  }}
+                />
+              </label>
+            ) : (
+              <button
+                type="button"
+                className="jm-photo-zone"
+                onClick={() => void takeProofPhoto()}
+                disabled={photoBusy || busy}
+                aria-label="Tirar foto do comprovante"
+              >
+                <Camera size={34} />
+                {preview ? (
+                  <img src={preview} alt="Comprovante capturado" />
+                ) : (
+                  <b>Tirar foto da notinha</b>
+                )}
+              </button>
+            )}
             <Button
               disabled={
                 !selected ||
@@ -1240,12 +1284,12 @@ export default function MotoboyExperience({ initialScreen = 'home' }: { initialS
               </Button>
             )}
             <div className="jm-version-panel">
-              <VersionInfo withCheck />
+              {web ? <span>JapanFlow Mobile Web</span> : <VersionInfo withCheck />}
             </div>
             <Button
               secondary
               onClick={async () => {
-                if (currentUser?.id) {
+                if (!web && currentUser?.id) {
                   try {
                     await disableCosmosPush(currentUser.id);
                   } catch (error) {
@@ -1254,7 +1298,7 @@ export default function MotoboyExperience({ initialScreen = 'home' }: { initialS
                   localStorage.removeItem(`japanflow:push-enabled:${currentUser.id}`);
                 }
                 await logout();
-                navigate('/login', { replace: true });
+                navigate(web ? '/mobile' : '/login', { replace: true });
               }}
             >
               <LogOut size={17} /> Sair da conta
@@ -1301,7 +1345,9 @@ export default function MotoboyExperience({ initialScreen = 'home' }: { initialS
               <small>
                 {tracking
                   ? 'Rastreamento ativo, inclusive em segundo plano. Uma notificação Android permanece visível.'
-                  : 'O rastreamento só inicia após sua autorização. Na versão web, apenas a localização pontual está disponível.'}
+                  : web
+                    ? 'No navegador, o GPS registra durante a jornada com a página visível e a localização autorizada.'
+                    : 'O rastreamento só inicia após sua autorização.'}
               </small>
             </div>
             {!tracking && (
@@ -1386,7 +1432,7 @@ export default function MotoboyExperience({ initialScreen = 'home' }: { initialS
               <button
                 onClick={async () => {
                   await logout();
-                  navigate('/login', { replace: true });
+                  navigate(web ? '/mobile' : '/login', { replace: true });
                 }}
                 aria-label="Sair"
               >
