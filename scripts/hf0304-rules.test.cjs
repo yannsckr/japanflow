@@ -91,7 +91,7 @@ test('HF035 direct ride writes honor restriction', async () => {
     })
   );
 });
-test('HF04 authorization probe accepts only Jose; no writes or list', async () => {
+test('HF04 authorization probe accepts Jose and Mototeste only for own identity', async () => {
   await assertSucceeds(getDoc(doc(dbFor(jose), 'mobile_web_access', jose)));
   for (const id of [ryan, moto, 'admin', 'worker', inactive])
     await assertFails(getDoc(doc(dbFor(id), 'mobile_web_access', jose)));
@@ -100,4 +100,17 @@ test('HF04 authorization probe accepts only Jose; no writes or list', async () =
   );
   await assertFails(setDoc(doc(dbFor(jose), 'mobile_web_access', jose), { enabled: true }));
   await assertFails(getDocs(collection(dbFor(jose), 'mobile_web_access')));
+});
+
+test('HF04A Mototeste own access and cross-account denial', async () => {
+  await assertSucceeds(getDoc(doc(dbFor(moto), 'mobile_web_access', moto)));
+  for (const id of [jose, ryan, 'admin', 'worker', inactive]) {
+    await assertFails(getDoc(doc(dbFor(id), 'mobile_web_access', moto)));
+  }
+  await assertFails(getDoc(doc(dbFor('worker'), 'mobile_web_access', 'worker')));
+  await assertFails(
+    getDoc(doc(env.unauthenticatedContext().firestore(), 'mobile_web_access', moto))
+  );
+  await assertFails(setDoc(doc(dbFor(moto), 'mobile_web_access', moto), { enabled: true }));
+  await assertFails(getDocs(collection(dbFor(moto), 'mobile_web_access')));
 });

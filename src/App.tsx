@@ -1,9 +1,11 @@
 import { Suspense, lazy } from 'react';
+import { SectionLoading } from './components/ui/SectionLoading';
 import { Toaster } from '@/components/ui/toaster';
 import { Toaster as Sonner } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import NotFoundPage from './pages/NotFoundPage';
 import { AppProvider } from '@/contexts/AppContext';
 import AppLayout from '@/components/AppLayout';
 const LoginPage = lazy(() => import('@/pages/LoginPage'));
@@ -47,7 +49,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AppProvider>
-          <Suspense fallback={<CarregandoPagina />}>
+          <Suspense fallback={<SectionLoading />}>
             <Routes>
               <Route path="/login" element={<LoginPage />} />
               <Route path="/mobile" element={<MobileWebPage />} />

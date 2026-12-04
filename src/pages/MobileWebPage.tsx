@@ -4,14 +4,15 @@ import { useApp } from '@/contexts/AppContext';
 import { auth, db } from '@/lib/firebase';
 import { getClientPublicIp, isIpAllowed } from '@/lib/networkGuard';
 import { userCanAccessExternally } from '@/lib/externalAccess';
-import { isMobileWebUser, MOBILE_WEB_USER_ID } from '@/cosmos/mobile/roles/motoboy/mobileWebAccess';
+import { isMobileWebUser } from '@/cosmos/mobile/roles/motoboy/mobileWebAccess';
 import MotoboyLogin from '@/cosmos/mobile/roles/motoboy/MotoboyLogin';
 const Experience = lazy(() => import('@/cosmos/mobile/roles/motoboy/MotoboyExperience'));
 
 export default function MobileWebPage() {
   const { authenticatedUser, currentUser, authLoading, logout } = useApp();
   const uid = authenticatedUser ? auth.currentUser?.uid : undefined;
-  const eligible = isMobileWebUser(authenticatedUser) && currentUser?.id === MOBILE_WEB_USER_ID;
+  const userId = authenticatedUser?.id;
+  const eligible = isMobileWebUser(authenticatedUser) && !!userId && currentUser?.id === userId;
   const [verifiedUid, setVerifiedUid] = useState<string | null>(null);
   const [denied, setDenied] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -19,14 +20,14 @@ export default function MobileWebPage() {
     let disposed = false;
     setVerifiedUid(null);
     setDenied(false);
-    if (!eligible || !uid || authLoading) return;
+    if (!eligible || !uid || !userId || authLoading) return;
     void (async () => {
       try {
         if (auth.currentUser?.uid !== uid) throw new Error('Sessão inválida');
         // A leitura é uma prova de autorização pelas rules, mesmo sem documento materializado.
-        await getDocFromServer(doc(db, 'mobile_web_access', MOBILE_WEB_USER_ID));
+        await getDocFromServer(doc(db, 'mobile_web_access', userId));
         const ip = await getClientPublicIp();
-        if (!isIpAllowed(ip) && !(await userCanAccessExternally(MOBILE_WEB_USER_ID)))
+        if (!isIpAllowed(ip) && !(await userCanAccessExternally(userId)))
           throw new Error('Rede não autorizada');
         if (!disposed && auth.currentUser?.uid === uid) setVerifiedUid(uid);
       } catch {
@@ -36,7 +37,7 @@ export default function MobileWebPage() {
     return () => {
       disposed = true;
     };
-  }, [eligible, uid, authLoading, retry]);
+  }, [eligible, uid, userId, authLoading, retry]);
   if (authLoading)
     return (
       <p role="status" className="p-8">

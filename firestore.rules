@@ -69,7 +69,7 @@ service cloud.firestore {
 
     // HF04: server authorization probe, no document or client writes required.
     match /mobile_web_access/{userId} {
-      allow get: if isActive() && userId == 'emp-1796132115147'
+      allow get: if isActive() && userId in ['emp-1796132115147', 'emp-1794837590732']
         && currentUserId() == userId && exists(currentUserPath())
         && get(currentUserPath()).data.get('active', true) == true
         && get(currentUserPath()).data.get('role', '') != 'admin'

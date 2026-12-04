@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { User } from '@/types';
-import { isMobileWebUser, MOBILE_WEB_USER_ID } from './mobileWebAccess';
+import { isMobileWebUser, MOBILE_WEB_USER_ID, MOBILE_WEB_TEST_USER_ID } from './mobileWebAccess';
 const jose: User = {
   id: MOBILE_WEB_USER_ID,
   name: 'Jose',
@@ -12,6 +12,11 @@ const jose: User = {
 describe('Mobile Web authorization', () => {
   it('accepts only the active authorized motoboy', () => {
     expect(isMobileWebUser(jose)).toBe(true);
+    const mototeste = { ...jose, id: MOBILE_WEB_TEST_USER_ID };
+    expect(isMobileWebUser(mototeste)).toBe(true);
+    expect(isMobileWebUser({ ...mototeste, active: false })).toBe(false);
+    expect(isMobileWebUser({ ...mototeste, role: 'admin' })).toBe(false);
+    expect(isMobileWebUser({ ...mototeste, sectors: [] })).toBe(false);
     expect(isMobileWebUser({ ...jose, id: 'other' })).toBe(false);
     expect(isMobileWebUser({ ...jose, active: false })).toBe(false);
     expect(isMobileWebUser({ ...jose, role: 'admin' })).toBe(false);
