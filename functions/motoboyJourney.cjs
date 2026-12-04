@@ -3,7 +3,8 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getStorage } = require('firebase-admin/storage');
-const { isOpenRideForDay } = require('./motoboyJourneyCore.cjs');
+const { carryOpenRides } = require('./motoboyBacklogClose.cjs');
+const { isSameClose } = require('./motoboyBacklogSafety.cjs');
 
 const db = getFirestore();
 const REGION = 'southamerica-east1';
@@ -140,7 +141,20 @@ exports.motoboyJourney = onCall(
 
     if (!jornada?.started_at)
       throw new HttpsError('failed-precondition', 'Registre primeiro o odômetro inicial.');
-    if (jornada.ended_at) throw new HttpsError('failed-precondition', 'Jornada já encerrada.');
+    if (jornada.ended_at) {
+      if (
+        action === 'end' &&
+        isSameClose(jornada, request.data?.photoPath, asReading(request.data?.odometer))
+      ) {
+        return {
+          ok: true,
+          day: date,
+          odometerKm: jornada.odometer_km,
+          pendingCount: jornada.backlog_count ?? 0,
+        };
+      }
+      throw new HttpsError('failed-precondition', 'Jornada ja encerrada.');
+    }
 
     if (action === 'lunchStart') {
       await db.runTransaction(async (tx) => {
@@ -194,8 +208,11 @@ exports.motoboyJourney = onCall(
       const result = await db.runTransaction(async (tx) => {
         const live = await tx.get(docRef);
         assertCurrentDay();
+        if (isSameClose(live.data(), photoPath, odometer)) {
+          return { totalKm: live.data().odometer_km, pendingCount: live.data().backlog_count ?? 0 };
+        }
         if (!live.exists || !live.data().started_at || live.data().ended_at)
-          throw new HttpsError('failed-precondition', 'Jornada já encerrada.');
+          throw new HttpsError('failed-precondition', 'Jornada ja encerrada.');
         if (odometer < live.data().start_odometer)
           throw new HttpsError('invalid-argument', 'Leitura final inválida.');
         if (live.data().lunch_started_at && !live.data().lunch_ended_at)
@@ -205,18 +222,7 @@ exports.motoboyJourney = onCall(
           );
         if (photoPath === live.data().start_photo_path)
           throw new HttpsError('invalid-argument', 'Envie uma nova foto de encerramento.');
-        const openRides = await tx.get(
-          db
-            .collection('motoboy_assignments')
-            .where('assigned_to', '==', userId)
-            .where('status', 'in', ['pending', 'accepted'])
-        );
-        if (openRides.docs.some((rideDoc) => isOpenRideForDay(rideDoc.data(), userId, date))) {
-          throw new HttpsError(
-            'failed-precondition',
-            'Ainda existem corridas pendentes ou em andamento neste dia.'
-          );
-        }
+        const pendingCount = await carryOpenRides(db, tx, docRef, userId, date);
         assertCurrentDay();
         const totalKm = Math.round((odometer - live.data().start_odometer) * 10) / 10;
         tx.update(docRef, {
@@ -225,11 +231,12 @@ exports.motoboyJourney = onCall(
           end_photo_path: photoPath,
           end_photo_recorded: true,
           odometer_km: totalKm,
+          backlog_count: pendingCount,
           updated_at: FieldValue.serverTimestamp(),
         });
-        return totalKm;
+        return { totalKm, pendingCount };
       });
-      return { ok: true, day: date, odometerKm: result };
+      return { ok: true, day: date, odometerKm: result.totalKm, pendingCount: result.pendingCount };
     }
     throw new HttpsError('invalid-argument', 'Ação de jornada desconhecida.');
   }

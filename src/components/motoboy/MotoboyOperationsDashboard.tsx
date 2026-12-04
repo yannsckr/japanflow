@@ -1,4 +1,5 @@
 import MotoboyAdminPanel from './MotoboyAdminPanel';
+import MotoboyBacklogPanel from './MotoboyBacklogPanel';
 import AddressAutocomplete from '@/components/departmental/AddressAutocomplete';
 import { useMemo, useState } from 'react';
 import {
@@ -42,6 +43,7 @@ interface Props {
   motoboys: Array<{ id: string; name: string }>;
   currentUserId: string;
   canManage: boolean;
+  canManageBacklog: boolean;
   isMotoboyOnly: boolean;
   onCreateRide: () => void;
   onDesignateRide: (rideId: string, motoboyId: string) => Promise<void>;
@@ -107,6 +109,7 @@ export default function MotoboyOperationsDashboard({
   motoboys,
   currentUserId,
   canManage,
+  canManageBacklog,
   isMotoboyOnly,
   onCreateRide,
   onDesignateRide,
@@ -120,6 +123,7 @@ export default function MotoboyOperationsDashboard({
   const [search, setSearch] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [monthlyOpen, setMonthlyOpen] = useState(false);
+  const [backlogOpen, setBacklogOpen] = useState(false);
   const [editingRide, setEditingRide] = useState<MotoboyAssignment | null>(null);
   const [editName, setEditName] = useState('');
   const [editAddress, setEditAddress] = useState('');
@@ -190,7 +194,7 @@ export default function MotoboyOperationsDashboard({
     () =>
       assignments
         .filter((a) => {
-          if (a.status === 'pending_approval') return false;
+          if (a.status === 'pending_approval' || a.status === 'backlog') return false;
           if (isMotoboyOnly && a.assignedTo !== currentUserId) return false;
           if (selected !== 'all' && a.assignedTo !== selected) return false;
           return rideDay(a) === day;
@@ -245,6 +249,16 @@ export default function MotoboyOperationsDashboard({
 
   const designatedRides = scoped.filter((a) => !!a.assignedTo).sort(newestFirst);
 
+  if (backlogOpen && canManageBacklog) {
+    return (
+      <section className="jf-motoboy-board space-y-4 rounded-2xl p-3 sm:p-5">
+        <Button variant="outline" onClick={() => setBacklogOpen(false)}>
+          <ArrowLeft className="mr-2 h-4 w-4" /> Voltar para Motoboys
+        </Button>
+        <MotoboyBacklogPanel motoboys={motoboys} />
+      </section>
+    );
+  }
   if (monthlyOpen && canManage && !isMotoboyOnly) {
     return (
       <section className="jf-motoboy-board min-w-0 space-y-4 rounded-2xl p-3 sm:p-5">
@@ -281,6 +295,11 @@ export default function MotoboyOperationsDashboard({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {canManageBacklog && (
+            <Button variant="outline" onClick={() => setBacklogOpen(true)}>
+              <Package className="mr-2 h-4 w-4" /> Corridas Pendentes
+            </Button>
+          )}
           <div className="jf-mb-control">
             <CalendarDays className="h-4 w-4 text-primary" />
             <label className="sr-only" htmlFor="jf-operations-day">
@@ -853,7 +872,10 @@ export default function MotoboyOperationsDashboard({
               <Route className="h-4 w-4 text-primary" /> Planejamento de rota
             </DialogTitle>
           </DialogHeader>
-          <RoutePlanner assignments={assignments} motoboys={motoboys} />
+          <RoutePlanner
+            assignments={assignments.filter((a) => a.status !== 'backlog')}
+            motoboys={motoboys}
+          />
         </DialogContent>
       </Dialog>
 

@@ -97,22 +97,47 @@ export function useMotoboyRides(userId?: string) {
       }
     );
   }, [userId]);
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
   const grouped = useMemo(() => {
     const sorted = [...rides].sort(
       (a, b) =>
         (a.routeOrder ?? 9999) - (b.routeOrder ?? 9999) ||
         (a.scheduledFor || a.createdAt).localeCompare(b.scheduledFor || b.createdAt)
     );
+    const today = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Sao_Paulo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date(clock));
+    const available = (r: Ride) => {
+      if (!r.scheduledFor) return true;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(r.scheduledFor)) return r.scheduledFor <= today;
+      const parsed = new Date(r.scheduledFor);
+      return (
+        Number.isFinite(parsed.getTime()) &&
+        new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'America/Sao_Paulo',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        }).format(parsed) <= today
+      );
+    };
     return {
-      all: sorted,
-      pending: sorted.filter((r) => r.status === 'pending'),
-      active: sorted.filter((r) => r.status === 'accepted'),
+      all: sorted.filter((r) => r.status !== 'backlog'),
+      pending: sorted.filter((r) => r.status === 'pending' && available(r)),
+      active: sorted.filter((r) => r.status === 'accepted' && available(r)),
       scheduled: sorted.filter((r) => r.status === 'pending_approval'),
       completed: sorted.filter((r) => r.status === 'completed'),
       history: completedHistory(sorted),
-      activity: newestActivityFirst(sorted),
-      route: sorted.filter((r) => ['pending', 'accepted'].includes(r.status)),
+      activity: newestActivityFirst(sorted.filter((r) => r.status !== 'backlog')),
+      route: sorted.filter((r) => ['pending', 'accepted'].includes(r.status) && available(r)),
     };
-  }, [rides]);
+  }, [rides, clock]);
   return { ...grouped, loading, error, serverConfirmed, lastServerSyncAt };
 }

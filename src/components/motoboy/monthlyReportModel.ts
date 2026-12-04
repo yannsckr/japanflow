@@ -96,6 +96,7 @@ const statusLabel = (status: string) =>
     completed: 'Concluída',
     accepted: 'Em andamento',
     pending: 'Pendente',
+    backlog: 'Aguardando realocação',
     pending_approval: 'Aguardando aprovação',
     cancelled: 'Cancelada',
     canceled: 'Cancelada',
@@ -140,6 +141,9 @@ function assignmentSegments(rideId: string, events: Event[], live: Raw | null) {
       close(state ? 'Desatribuída' : 'Excluída');
       return;
     }
+    if (active && active.status === 'Aguardando realocação' && state.status !== 'backlog') {
+      close('Realocada');
+    }
     if (active && active.userId !== userId) close('Redesignada');
     if (!active) {
       // A real write observed by the history trigger is evidence of designation;
@@ -150,7 +154,11 @@ function assignmentSegments(rideId: string, events: Event[], live: Raw | null) {
         userId,
         assignedAt,
         referenceDay:
-          spDay(assignedAt) || spDay(state.created_at) || spDay(state.scheduled_for) || '',
+          spDay(state.backlog_rescheduled_day) ||
+          spDay(assignedAt) ||
+          spDay(state.created_at) ||
+          spDay(state.scheduled_for) ||
+          '',
         completedAt: null,
         status: '',
         client: '',
@@ -160,7 +168,7 @@ function assignmentSegments(rideId: string, events: Event[], live: Raw | null) {
       segments.push(active);
     } else if (iso(state.assigned_at)) {
       active.assignedAt = iso(state.assigned_at);
-      active.referenceDay = spDay(active.assignedAt);
+      active.referenceDay = spDay(state.backlog_rescheduled_day) || spDay(active.assignedAt);
     }
     if (isLive || 'route_id' in state) active.routeId = text(state.route_id);
     if (
@@ -299,9 +307,14 @@ export function buildMonthlyReport(
       const row = getDay(segment.userId, segment.referenceDay);
       if (row) {
         row.assigned++;
-        const superseded = ['Redesignada', 'Desatribuída', 'Cancelada', 'Excluída'].includes(
-          segment.status
-        );
+        const superseded = [
+          'Realocada',
+          'Aguardando realocação',
+          'Redesignada',
+          'Desatribuída',
+          'Cancelada',
+          'Excluída',
+        ].includes(segment.status);
         if (!superseded && segment.expectedMeters != null)
           row.expectedMeters = (row.expectedMeters ?? 0) + segment.expectedMeters;
         else if (!superseded || segment.routeId)

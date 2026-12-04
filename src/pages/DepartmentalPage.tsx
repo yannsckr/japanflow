@@ -999,6 +999,7 @@ const DepartmentalPage = () => {
               motoboys={motoboys}
               currentUserId={currentUser.id}
               canManage={canManageMotoboy}
+              canManageBacklog={isAdmin || isExpeditionDispatcher}
               onCreateRide={() => setDialog('motoboy')}
               onDesignateRide={(id, riderId) => dept.designateMotoboyRide(id, riderId)}
               onReassignRide={(id, riderId) =>
@@ -1111,9 +1112,12 @@ const DepartmentalPage = () => {
                         ? dept.motoboyAssignments.filter(
                             (ma) =>
                               (ma.assignedTo === currentUser.id || ma.assignedTo === null) &&
-                              ma.status !== 'pending_approval'
+                              ma.status !== 'pending_approval' &&
+                              ma.status !== 'backlog'
                           )
-                        : dept.motoboyAssignments.filter((ma) => ma.status !== 'pending_approval');
+                        : dept.motoboyAssignments.filter(
+                            (ma) => ma.status !== 'pending_approval' && ma.status !== 'backlog'
+                          );
 
                       // Apply filters
                       if (motoboyFilterUser !== 'all') {

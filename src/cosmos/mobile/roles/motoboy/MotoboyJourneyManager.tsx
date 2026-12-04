@@ -3,7 +3,7 @@ import {
   registerOperationalBlocker,
   getOperationalLockState,
 } from '@/lib/operationalLock';
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { doc, onSnapshot, type Timestamp } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { ref, uploadBytes } from 'firebase/storage';
@@ -76,6 +76,7 @@ export default function MotoboyJourneyManager({
   const [endOpen, setEndOpen] = useState(false);
   const [reading, setReading] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);
+  const uploadedPhoto = useRef<{ file: File; key: string; path: string } | null>(null);
   const [cameraBusy, setCameraBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [lunchBusy, setLunchBusy] = useState(false);
@@ -227,15 +228,24 @@ export default function MotoboyJourneyManager({
     setBusy(true);
     try {
       const ext = photo.type === 'image/png' ? 'png' : photo.type === 'image/webp' ? 'webp' : 'jpg';
-      const token = crypto.randomUUID().replace(/-/g, '');
-      const photoPath = `odometer-proof/${userId}/${token}.${ext}`;
-      await uploadBytes(ref(storage, photoPath), photo, { contentType: photo.type });
+      const key = `${userId}:${day}:${endOpen ? 'end' : 'start'}`;
+      let photoPath =
+        uploadedPhoto.current?.file === photo && uploadedPhoto.current.key === key
+          ? uploadedPhoto.current.path
+          : '';
+      if (!photoPath) {
+        const token = crypto.randomUUID().replace(/-/g, '');
+        photoPath = `odometer-proof/${userId}/${token}.${ext}`;
+        await uploadBytes(ref(storage, photoPath), photo, { contentType: photo.type });
+        uploadedPhoto.current = { file: photo, key, path: photoPath };
+      }
       const response = await callJourney({
         action: endOpen ? 'end' : 'start',
         day,
         odometer: currentOdometer,
         photoPath,
       });
+      uploadedPhoto.current = null;
       setReading('');
       setPhoto(null);
       setEndOpen(false);
@@ -312,7 +322,9 @@ export default function MotoboyJourneyManager({
             <button
               type="button"
               disabled={busy || cameraBusy || lunchBusy}
-              title={hasOpenRides ? 'Finalize todas as corridas antes de encerrar o dia.' : ''}
+              title={
+                hasOpenRides ? 'As corridas não concluídas serão encaminhadas para realocação.' : ''
+              }
               className="rounded-lg border border-primary/30 px-3 py-2 font-medium disabled:cursor-not-allowed disabled:opacity-50"
               onClick={() => {
                 if (getOperationalLockState().updateLocked) {
@@ -321,7 +333,7 @@ export default function MotoboyJourneyManager({
                 }
                 if (hasOpenRides) {
                   toast.info(
-                    'Existem corridas sinalizadas em aberto. O servidor verificará o encerramento.'
+                    'As corridas não concluídas serão encaminhadas para Corridas Pendentes.'
                   );
                 }
                 setEndOpen(true);
@@ -419,6 +431,7 @@ export default function MotoboyJourneyManager({
                   className="min-h-12 flex-1 rounded-xl border border-border px-4 text-sm font-medium"
                   disabled={busy || cameraBusy}
                   onClick={() => {
+                    uploadedPhoto.current = null;
                     setEndOpen(false);
                     setReading('');
                     setPhoto(null);
