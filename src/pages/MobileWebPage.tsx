@@ -126,17 +126,25 @@ export default function MobileWebPage() {
     setDenied(null);
     if (!eligible || !uid || !userId || authLoading) return;
     void (async () => {
+      let stage = 'session';
       try {
         if (auth.currentUser?.uid !== uid) throw new Error('Sessão inválida');
+        stage = 'firestore-probe';
         await getDocFromServer(doc(db, 'mobile_web_access', userId));
+        stage = 'network-policy';
         const ip = await getClientPublicIp();
         if (!isIpAllowed(ip) && !(await userCanAccessExternally(userId))) {
           if (!disposed) setDenied('network');
           return;
         }
         if (!disposed && auth.currentUser?.uid === uid) setVerifiedUid(uid);
-      } catch {
-        if (!disposed) setDenied('authorization');
+      } catch (error) {
+        if (!disposed) {
+          const code =
+            error && typeof error === 'object' && 'code' in error ? String(error.code) : 'unknown';
+          console.warn('[JapanFlow Mobile] authorization', stage, code);
+          setDenied('authorization');
+        }
       }
     })();
     return () => {

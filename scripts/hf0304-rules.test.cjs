@@ -91,7 +91,7 @@ test('HF035 direct ride writes honor restriction', async () => {
     })
   );
 });
-test('HF04 authorization probe accepts Jose and Mototeste only for own identity', async () => {
+test('HF04 authorization probe requires own identity', async () => {
   await assertSucceeds(getDoc(doc(dbFor(jose), 'mobile_web_access', jose)));
   for (const id of [ryan, moto, 'admin', 'worker', inactive])
     await assertFails(getDoc(doc(dbFor(id), 'mobile_web_access', jose)));
@@ -113,4 +113,21 @@ test('HF04A Mototeste own access and cross-account denial', async () => {
   );
   await assertFails(setDoc(doc(dbFor(moto), 'mobile_web_access', moto), { enabled: true }));
   await assertFails(getDocs(collection(dbFor(moto), 'mobile_web_access')));
+});
+
+test('HF04C new active motoboy can read own probe only', async () => {
+  const id = 'qa-new-rider';
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'users', id), { active: true, role: 'employee', sectors: ['motoboys'] });
+    await setDoc(doc(db, 'auth_links', id), { user_id: id, role: 'employee', active: true });
+  });
+  await assertSucceeds(getDoc(doc(dbFor(id), 'mobile_web_access', id)));
+  await assertFails(getDoc(doc(dbFor(id), 'mobile_web_access', jose)));
+  await assertFails(getDoc(doc(dbFor('worker'), 'mobile_web_access', 'worker')));
+  await assertFails(getDoc(doc(dbFor('admin'), 'mobile_web_access', 'admin')));
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), 'users', id), { active: false });
+  });
+  await assertFails(getDoc(doc(dbFor(id), 'mobile_web_access', id)));
 });
