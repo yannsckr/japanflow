@@ -194,7 +194,11 @@ const InventoryPage = ({ online = true }: { online?: boolean }) => {
     if (!activeInventory || !currentUser) return;
     const hasPending = locationCode.trim() || items.some((i) => i.code || i.type || i.quantity);
     const pending = hasPending ? prepareLocation(locationCode, items) : null;
-    await finalizeInventory(db, currentUser, activeInventory.id, pending);
+    const outcome = await finalizeInventory(db, currentUser, activeInventory.id, pending);
+    if (outcome === 'already-completed') {
+      toast.warning('Este inventário já foi concluído. Os campos pendentes não foram gravados. Confira a sessão antes de sair.');
+      return;
+    }
     setActiveInventory(null);
     resetFields();
     toast.success('Inventário finalizado e tarefa enviada a Moisés');
@@ -337,6 +341,20 @@ const InventoryPage = ({ online = true }: { online?: boolean }) => {
               <X className="h-4 w-4" /> Cancelar
             </Button>
           </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={saving || scanningIdx !== null}
+            onClick={() => {
+              const hasPending = locationCode.trim() || items.some((item) => item.code || item.type || item.quantity);
+              if (hasPending && !window.confirm('Voltar às sessões? Os campos ainda não salvos serão descartados.')) return;
+              setActiveInventory(null);
+              resetFields();
+            }}
+          >
+            Voltar às sessões (sem cancelar)
+          </Button>
 
           {activeInventory.locations.length > 0 && (
             <div className="space-y-2 rounded-2xl border border-border/70 bg-muted/20 p-3 text-sm">

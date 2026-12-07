@@ -77,7 +77,7 @@ export async function finalizeInventory(db: Firestore, actor: Actor, id: string,
     const data = snapshot.data();
     // A segunda tentativa após uma confirmação bem-sucedida não cria nova tarefa.
     if (data?.status === 'completed' && (actor.role === 'admin' || data.started_by_id === actor.id)) {
-      return;
+      return 'already-completed' as const;
     }
     requireActive(data, actor);
     const locations = [...locationsOf(data!), ...(pending ? [pending] : [])];
@@ -101,6 +101,7 @@ export async function finalizeInventory(db: Firestore, actor: Actor, id: string,
       type: 'task_created', read: false, created_at: now,
     });
     if (typeof data!.popup_id === 'string' && data!.popup_id) tx.delete(doc(db, 'admin_popups', data!.popup_id));
+    return 'completed' as const;
   });
 }
 

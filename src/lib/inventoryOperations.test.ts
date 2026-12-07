@@ -47,7 +47,9 @@ describe.skipIf(!local)('inventory operations against Firestore emulator', () =>
       saveInventoryLocation(db, actor, started.id, { ...location, location_code: 'A-02' }),
     ]);
     await expect(finalizeInventory(env.authenticatedContext(other.id).firestore(), other, started.id, null)).rejects.toThrow();
-    await Promise.all([finalizeInventory(db, actor, started.id, null), finalizeInventory(db, actor, started.id, null)]);
+    const outcomes = await Promise.all([finalizeInventory(db, actor, started.id, null), finalizeInventory(db, actor, started.id, null)]);
+    expect(outcomes.sort()).toEqual(['already-completed', 'completed']);
+    expect(await finalizeInventory(db, actor, started.id, location)).toBe('already-completed');
     const result = (await getDoc(inv)).data()!;
     expect(result.status).toBe('completed');
     expect(result.locations).toHaveLength(2);
