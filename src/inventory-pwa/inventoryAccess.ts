@@ -9,6 +9,6 @@ export function canUseInventory(
       user.active !== false &&
       (user.role === 'admin' ||
         user.id === INVENTORY_REPORT_USER_ID ||
-        (Array.isArray(user.sectors) && user.sectors.includes('estoque')))
+        (Array.isArray(user.sectors) && (user.sectors.includes('estoque') || user.sectors.includes('ti'))))
   );
 }

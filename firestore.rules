@@ -1087,6 +1087,41 @@ service cloud.firestore {
       );
       allow create, update, delete: if false;
     }
+    // Inventário: equipe pode acompanhar prateleiras em contagem;
+    // histórico e alterações são reservados aos perfis autorizados.
+    function inventoryActiveProfile() {
+      return isActive() && exists(currentUserPath())
+        && get(currentUserPath()).data.get('active', true) == true;
+    }
+
+    function inventoryAdmin() {
+      return inventoryActiveProfile()
+        && (get(currentUserPath()).data.get('role', '') == 'admin'
+          || isTiMaster());
+    }
+
+    function canUseInventory() {
+      return inventoryActiveProfile()
+        && (inventoryAdmin() || currentUserId() == 'emp-10'
+          || get(currentUserPath()).data.get('sectors', []).hasAny(['estoque']));
+    }
+
+    match /inventories/{inventoryId} {
+      allow get, list: if inventoryActiveProfile()
+        && (canUseInventory() || resource.data.status == 'in_progress');
+      allow create: if canUseInventory()
+        && request.resource.data.started_by_id == currentUserId()
+        && request.resource.data.status == 'in_progress';
+      allow update: if canUseInventory()
+        && (inventoryAdmin() || resource.data.started_by_id == currentUserId())
+        && resource.data.status == 'in_progress'
+        && request.resource.data.started_by_id == resource.data.started_by_id
+        && request.resource.data.status in ['in_progress', 'completed'];
+      allow delete: if canUseInventory()
+        && (inventoryAdmin() || resource.data.started_by_id == currentUserId())
+        && resource.data.status == 'in_progress';
+    }
+
     // Colecoes operacionais nao cobertas pelas regras especificas.
     match /{collection}/{document=**} {
       allow read, write: if isActive()
@@ -1098,6 +1133,7 @@ service cloud.firestore {
         && collection != 'site_warranty_receipts'
         && collection != 'warranty_claims'
         && collection != 'warranty_updates'
+        && collection != 'inventories'
         && collection != 'mobile_web_access'
         && collection != 'users'
         && collection != 'auth_links'

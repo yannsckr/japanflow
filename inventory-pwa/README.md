@@ -1,4 +1,4 @@
-# JapanFlow Inventário — PWA (fase 1)
+# JapanFlow Inventário — PWA (fase 2)
 
 Entrada independente, sem Capacitor iOS e sem alteração do build normal. O módulo reutiliza InventoryPage, autenticação Firebase, proteção de rede e troca obrigatória de senha. A leitura existente é por foto da etiqueta enviada à API, não um leitor contínuo de código de barras.
 
@@ -22,9 +22,28 @@ Usa as variáveis VITE do projeto existente; não copie segredos. Não execute d
 - Iniciar, salvar localização, retomar, finalizar e cancelar em ambiente de testes; verificar tarefa e notificações.
 - Não testar gravações na produção sem autorização.
 - Sem service worker/cache de inventário e sem promessa de modo offline. Não há recarga automática durante contagem.
-- Antes de publicar, revisar regras Firestore de inventories e operações vinculadas: o gate de interface não é uma autorização de servidor. O fallback genérico existente permite operações a contas ativas; não foi alterado nesta fase.
-- Icone provisório: launcher oficial de 192 px reaproveitado do Android. Validar ícone dedicado antes da distribuição.
+- As regras candidatas de inventories restringem histórico e gravações, preservando a consulta de prateleiras em andamento do banner do ERP. Precisam passar no emulador e ser conciliadas com as regras efetivamente publicadas antes de qualquer deploy. As regras de tarefas, notificações e popups não foram alteradas.
+- Ícone provisório: launcher oficial de 192 px reaproveitado do Android. Validar ícone dedicado antes da distribuição.
 
 ## Instalação
 
 Somente após homologação e configuração de Hosting separado: abrir a URL HTTPS de inventory.html no Safari e usar Compartilhar > Adicionar à Tela de Início. Não é um IPA.
+
+## Hospedagem dedicada — roteiro de homologação
+
+O arquivo firebase.inventory.json contém somente Hosting, com target inventory e saída dist-inventory. Não altera firebase.json nem o site principal. O projeto correto é japanflow-erp (o default do .firebaserc é outro projeto).
+
+1. npm run inventory:build
+2. npx firebase hosting:sites:list --project japanflow-erp
+3. Se não existir site dedicado, criar um ID globalmente disponível, por exemplo:
+   npx firebase hosting:sites:create japanflow-inventory --project japanflow-erp
+4. Confirmar que o ID pertence ao projeto correto e NÃO é o site do ERP ou dos motoboys.
+   npx firebase target:apply hosting inventory japanflow-inventory --project japanflow-erp
+5. Validar regras no emulador:
+   npx firebase emulators:exec --only firestore --project demo-japanflow-inventory "node --test scripts/inventory-rules.test.cjs"
+6. Somente após revisão das regras em produção e autorização para usar o backend, publicar um preview:
+   npx firebase hosting:channel:deploy iphone-qa --only inventory --expires 7d --config firebase.inventory.json --project japanflow-erp
+
+O preview tem HTTPS, mas NÃO isola os dados: usa o backend configurado nas variáveis VITE. Não executar inventários fictícios no backend real. Validar domínio do preview no Firebase Auth, App Check e CORS da API; não desativar proteções. O domínio definitivo inventario.japanflow.com.br deve ser adicionado ao site dedicado após homologação. Não aplicar regras da branch integralmente em produção sem comparação com as regras atuais e teste de regressão.
+
+Limitação: gravações de inventário, tarefa e notificação ainda usam a sequência legada, não uma transação única. Conexão instável pode deixar operações parcialmente concluídas. Revisar antes da distribuição final.

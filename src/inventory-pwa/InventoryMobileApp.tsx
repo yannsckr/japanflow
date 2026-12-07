@@ -58,7 +58,7 @@ export default function InventoryMobileApp() {
           link.data().user_id !== userId ||
           !profile.exists() ||
           !data ||
-          !canUseInventory({ id: userId, ...data })
+          !canUseInventory({ ...data, id: userId })
         ) {
           settle(false, 'Sua conta não está autorizada para o Inventário.');
           return;

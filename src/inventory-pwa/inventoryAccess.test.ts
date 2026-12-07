@@ -6,6 +6,7 @@ describe('Inventory PWA eligibility', () => {
     expect(canUseInventory({ id: 'admin', role: 'admin', active: true })).toBe(true);
     expect(canUseInventory({ id: 'worker', role: 'employee', sectors: ['estoque'] })).toBe(true);
     expect(canUseInventory({ id: 'emp-10', role: 'employee' })).toBe(true);
+    expect(canUseInventory({ id: 'ti', role: 'employee', sectors: ['ti'] })).toBe(true);
   });
 
   it('denies other sectors, inactive users and missing identities', () => {
