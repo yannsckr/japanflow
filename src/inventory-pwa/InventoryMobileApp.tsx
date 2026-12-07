@@ -66,13 +66,19 @@ export default function InventoryMobileApp() {
         if (data.role !== 'admin' || role !== 'admin') {
           const ip = await getClientPublicIp();
           if (!isIpAllowed(ip) && !(await userCanAccessExternally(userId))) {
-            settle(false, 'Conecte-se à rede da empresa ou solicite autorização de acesso externo.');
+            settle(
+              false,
+              'Conecte-se à rede da empresa ou solicite autorização de acesso externo.'
+            );
             return;
           }
         }
         settle(true);
       } catch {
-        settle(false, 'Não foi possível verificar a sessão. Confira sua conexão e tente novamente.');
+        settle(
+          false,
+          'Não foi possível verificar a sessão. Confira sua conexão e tente novamente.'
+        );
       }
     })();
     return () => {
@@ -134,21 +140,37 @@ export default function InventoryMobileApp() {
           </p>
         )}
         {authLoading ? (
-          <p role="status" className="p-5 text-center">Verificando sessão...</p>
+          <p role="status" className="p-5 text-center">
+            Verificando sessão...
+          </p>
         ) : !authenticatedUser ? (
           <form onSubmit={handleLogin} className="jf-surface mx-auto max-w-md space-y-4 p-5">
             <h1 className="text-2xl font-semibold">Acesse o Inventário</h1>
             <p className="text-sm text-muted-foreground">Use suas credenciais do JapanFlow.</p>
             <div className="space-y-2">
               <Label htmlFor="inventory-username">Usuário</Label>
-              <Input id="inventory-username" autoComplete="username" autoCapitalize="none"
-                spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)}
-                required disabled={busy} />
+              <Input
+                id="inventory-username"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required
+                disabled={busy}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="inventory-password">Senha</Label>
-              <Input id="inventory-password" type="password" autoComplete="current-password"
-                value={password} onChange={(e) => setPassword(e.target.value)} required disabled={busy} />
+              <Input
+                id="inventory-password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                disabled={busy}
+              />
             </div>
             <Button type="submit" className="w-full" disabled={busy || !online}>
               {busy ? 'Entrando...' : 'Entrar'}
@@ -163,7 +185,9 @@ export default function InventoryMobileApp() {
             {eligible && <Button onClick={() => setRetry((n) => n + 1)}>Tentar novamente</Button>}
           </section>
         ) : !verified ? (
-          <p role="status" className="p-5 text-center">Validando acesso ao Inventário...</p>
+          <p role="status" className="p-5 text-center">
+            Validando acesso ao Inventário...
+          </p>
         ) : (
           <>
             <ForcePasswordChangeDialog />

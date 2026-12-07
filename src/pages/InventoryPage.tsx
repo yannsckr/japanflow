@@ -1,12 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { db } from '@/lib/firebase';
-import {
-  collection,
-  onSnapshot,
-  orderBy,
-  query,
-} from 'firebase/firestore';
+import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,7 +12,15 @@ import ConfirmActionDialog from '@/components/ConfirmActionDialog';
 import { Plus, Play, FileText, CheckCircle2, Trash2, X, Camera, Loader2 } from 'lucide-react';
 import { Sector } from '@/types';
 import { parseInventoryLabelApi } from '@/lib/api';
-import { startInventory, saveInventoryLocation, finalizeInventory, cancelInventory, prepareLocation, type InventoryItem, type InventoryLocation } from '@/lib/inventoryOperations';
+import {
+  startInventory,
+  saveInventoryLocation,
+  finalizeInventory,
+  cancelInventory,
+  prepareLocation,
+  type InventoryItem,
+  type InventoryLocation,
+} from '@/lib/inventoryOperations';
 
 const MOISES_ID = 'emp-10';
 
@@ -160,18 +163,24 @@ const InventoryPage = ({ online = true }: { online?: boolean }) => {
     }
   };
 
-  const handleStart = () => operate(async () => {
-    if (!shelfCode.trim() || !currentUser) return;
-    const shelf = shelfCode.trim().toUpperCase();
-    const created = await startInventory(db, currentUser, shelf);
-    setActiveInventory({
-      ...created, shelf_code: shelf, status: 'in_progress', started_by_id: currentUser.id,
-      started_by_name: currentUser.name, locations: [], finished_at: null,
+  const handleStart = () =>
+    operate(async () => {
+      if (!shelfCode.trim() || !currentUser) return;
+      const shelf = shelfCode.trim().toUpperCase();
+      const created = await startInventory(db, currentUser, shelf);
+      setActiveInventory({
+        ...created,
+        shelf_code: shelf,
+        status: 'in_progress',
+        started_by_id: currentUser.id,
+        started_by_name: currentUser.name,
+        locations: [],
+        finished_at: null,
+      });
+      setShelfCode('');
+      resetFields();
+      toast.success('Inventário iniciado e equipe notificada');
     });
-    setShelfCode('');
-    resetFields();
-    toast.success('Inventário iniciado e equipe notificada');
-  });
 
   const addItemFields = () => {
     setItems((prev) => [...prev, ...Array.from({ length: 3 }, emptyItem)]);
@@ -181,37 +190,42 @@ const InventoryPage = ({ online = true }: { online?: boolean }) => {
     setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, [field]: value } : it)));
   };
 
-  const handleAddAnotherLocation = () => operate(async () => {
-    if (!activeInventory || !currentUser) return;
-    const location = prepareLocation(locationCode, items);
-    const locations = await saveInventoryLocation(db, currentUser, activeInventory.id, location);
-    setActiveInventory({ ...activeInventory, locations });
-    resetFields();
-    toast.success('Localização adicionada. Continue com a próxima.');
-  });
+  const handleAddAnotherLocation = () =>
+    operate(async () => {
+      if (!activeInventory || !currentUser) return;
+      const location = prepareLocation(locationCode, items);
+      const locations = await saveInventoryLocation(db, currentUser, activeInventory.id, location);
+      setActiveInventory({ ...activeInventory, locations });
+      resetFields();
+      toast.success('Localização adicionada. Continue com a próxima.');
+    });
 
-  const handleFinalize = () => operate(async () => {
-    if (!activeInventory || !currentUser) return;
-    const hasPending = locationCode.trim() || items.some((i) => i.code || i.type || i.quantity);
-    const pending = hasPending ? prepareLocation(locationCode, items) : null;
-    const outcome = await finalizeInventory(db, currentUser, activeInventory.id, pending);
-    if (outcome === 'already-completed') {
-      toast.warning('Este inventário já foi concluído. Os campos pendentes não foram gravados. Confira a sessão antes de sair.');
-      return;
-    }
-    setActiveInventory(null);
-    resetFields();
-    toast.success('Inventário finalizado e tarefa enviada a Moisés');
-  });
+  const handleFinalize = () =>
+    operate(async () => {
+      if (!activeInventory || !currentUser) return;
+      const hasPending = locationCode.trim() || items.some((i) => i.code || i.type || i.quantity);
+      const pending = hasPending ? prepareLocation(locationCode, items) : null;
+      const outcome = await finalizeInventory(db, currentUser, activeInventory.id, pending);
+      if (outcome === 'already-completed') {
+        toast.warning(
+          'Este inventário já foi concluído. Os campos pendentes não foram gravados. Confira a sessão antes de sair.'
+        );
+        return;
+      }
+      setActiveInventory(null);
+      resetFields();
+      toast.success('Inventário finalizado e tarefa enviada a Moisés');
+    });
 
-  const handleCancel = () => operate(async () => {
-    if (!activeInventory || !currentUser) return;
-    await cancelInventory(db, currentUser, activeInventory.id);
-    setActiveInventory(null);
-    resetFields();
-    setConfirmAction(null);
-    toast.success('Inventário cancelado');
-  });
+  const handleCancel = () =>
+    operate(async () => {
+      if (!activeInventory || !currentUser) return;
+      await cancelInventory(db, currentUser, activeInventory.id);
+      setActiveInventory(null);
+      resetFields();
+      setConfirmAction(null);
+      toast.success('Inventário cancelado');
+    });
 
   const inProgress = inventories.filter((i) => i.status === 'in_progress');
   const completed = inventories.filter((i) => i.status === 'completed');
@@ -303,7 +317,12 @@ const InventoryPage = ({ online = true }: { online?: boolean }) => {
                     </div>
                   </div>
                   {(inv.started_by_id === currentUser?.id || isAdmin) && (
-                    <Button size="sm" variant="outline" disabled={blocked} onClick={() => setActiveInventory(inv)}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={blocked}
+                      onClick={() => setActiveInventory(inv)}
+                    >
                       Continuar
                     </Button>
                   )}
@@ -347,8 +366,14 @@ const InventoryPage = ({ online = true }: { online?: boolean }) => {
             size="sm"
             disabled={saving || scanningIdx !== null}
             onClick={() => {
-              const hasPending = locationCode.trim() || items.some((item) => item.code || item.type || item.quantity);
-              if (hasPending && !window.confirm('Voltar às sessões? Os campos ainda não salvos serão descartados.')) return;
+              const hasPending =
+                locationCode.trim() ||
+                items.some((item) => item.code || item.type || item.quantity);
+              if (
+                hasPending &&
+                !window.confirm('Voltar às sessões? Os campos ainda não salvos serão descartados.')
+              )
+                return;
               setActiveInventory(null);
               resetFields();
             }}
@@ -440,12 +465,21 @@ const InventoryPage = ({ online = true }: { online?: boolean }) => {
                 </Button>
               </div>
             ))}
-            <Button variant="outline" size="sm" disabled={saving || scanningIdx !== null} onClick={addItemFields}>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={saving || scanningIdx !== null}
+              onClick={addItemFields}
+            >
               <Plus className="h-4 w-4" /> Novo item
             </Button>
           </div>
 
-          {saving && <p role="status" className="text-sm text-muted-foreground">Salvando no servidor...</p>}
+          {saving && (
+            <p role="status" className="text-sm text-muted-foreground">
+              Salvando no servidor...
+            </p>
+          )}
           <div className="flex flex-col gap-2 border-t border-border/70 pt-4 sm:flex-row sm:flex-wrap">
             <Button variant="outline" disabled={blocked} onClick={handleAddAnotherLocation}>
               Salvar localização e adicionar outra

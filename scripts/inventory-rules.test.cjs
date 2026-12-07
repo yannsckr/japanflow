@@ -2,10 +2,27 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const { test, before, after } = require('node:test');
-const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
-const { collection, doc, getDoc, getDocs, query, where, setDoc, updateDoc, deleteDoc } = require('firebase/firestore');
+const {
+  initializeTestEnvironment,
+  assertSucceeds,
+  assertFails,
+} = require('@firebase/rules-unit-testing');
+const {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  where,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+} = require('firebase/firestore');
 
-assert.ok(/^(?:127[.]0[.]0[.]1|localhost|\[::1\]):[0-9]+$/.test(process.env.FIRESTORE_EMULATOR_HOST || ''), 'Local Firestore emulator required');
+assert.ok(
+  /^(?:127[.]0[.]0[.]1|localhost|\[::1\]):[0-9]+$/.test(process.env.FIRESTORE_EMULATOR_HOST || ''),
+  'Local Firestore emulator required'
+);
 
 let env;
 const actors = {
@@ -17,7 +34,12 @@ const actors = {
   'emp-10': { role: 'employee', sectors: [] },
   inactive: { role: 'employee', sectors: ['estoque'], active: false },
 };
-const inv = (owner, status = 'in_progress') => ({ started_by_id: owner, shelf_code: 'QA', status, locations: [] });
+const inv = (owner, status = 'in_progress') => ({
+  started_by_id: owner,
+  shelf_code: 'QA',
+  status,
+  locations: [],
+});
 before(async () => {
   env = await initializeTestEnvironment({
     projectId: 'demo-japanflow-inventory',
@@ -34,12 +56,16 @@ before(async () => {
     await setDoc(doc(db, 'inventories', 'done'), inv('stock', 'completed'));
   });
 });
-after(async () => { if (env) await env.cleanup(); });
+after(async () => {
+  if (env) await env.cleanup();
+});
 const dbFor = (id) => env.authenticatedContext(id).firestore();
 const ref = (id, name) => doc(dbFor(id), 'inventories', name);
 
 test('ERP banner keeps its filtered in-progress query; ordinary staff cannot read history', async () => {
-  await assertSucceeds(getDocs(query(collection(dbFor('worker'), 'inventories'), where('status', '==', 'in_progress'))));
+  await assertSucceeds(
+    getDocs(query(collection(dbFor('worker'), 'inventories'), where('status', '==', 'in_progress')))
+  );
   await assertFails(getDocs(collection(dbFor('worker'), 'inventories')));
   await assertFails(getDoc(ref('worker', 'done')));
   for (const id of ['stock', 'admin', 'ti', 'emp-10']) {
@@ -56,7 +82,9 @@ test('only eligible profiles can create own inventory', async () => {
   await assertFails(setDoc(ref('stock', 'already-completed'), inv('stock', 'completed')));
 });
 test('ownership, completion and deletion are restricted', async () => {
-  await assertSucceeds(updateDoc(ref('stock', 'active'), { locations: [{ location_code: 'QA', items: [] }] }));
+  await assertSucceeds(
+    updateDoc(ref('stock', 'active'), { locations: [{ location_code: 'QA', items: [] }] })
+  );
   await assertFails(updateDoc(ref('otherStock', 'active'), { locations: [] }));
   await assertFails(updateDoc(ref('worker', 'active'), { locations: [] }));
   await assertFails(updateDoc(ref('stock', 'active'), { started_by_id: 'otherStock' }));

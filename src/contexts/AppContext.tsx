@@ -125,7 +125,10 @@ export const useApp = () => {
   if (!ctx) throw new Error('useApp must be used within AppProvider');
   return ctx;
 };
-export const AppProvider: React.FC<{ children: React.ReactNode; inventoryOnly?: boolean }> = ({ children, inventoryOnly = false }) => {
+export const AppProvider: React.FC<{ children: React.ReactNode; inventoryOnly?: boolean }> = ({
+  children,
+  inventoryOnly = false,
+}) => {
   const location = useLocation();
   const isLoginRoute = location.pathname === '/login';
   const [authenticatedUser, setAuthenticatedUser] = useState<User | null>(null);

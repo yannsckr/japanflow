@@ -2,11 +2,7 @@
   "hosting": {
     "target": "inventory",
     "public": "dist-inventory",
-    "ignore": [
-      "firebase.inventory.json",
-      "**/.*",
-      "**/node_modules/**"
-    ],
+    "ignore": ["firebase.inventory.json", "**/.*", "**/node_modules/**"],
     "headers": [
       {
         "source": "**",
