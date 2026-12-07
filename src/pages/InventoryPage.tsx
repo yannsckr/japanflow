@@ -12,6 +12,7 @@ import ConfirmActionDialog from '@/components/ConfirmActionDialog';
 import { Plus, Play, FileText, CheckCircle2, Trash2, X, Camera, Loader2 } from 'lucide-react';
 import { Sector } from '@/types';
 import { parseInventoryLabelApi } from '@/lib/api';
+import { compressImage } from '@/lib/compressImage';
 import {
   startInventory,
   saveInventoryLocation,
@@ -78,11 +79,36 @@ const InventoryPage = ({ online = true }: { online?: boolean }) => {
     scanLock.current = true;
     setScanningIdx(idx);
     try {
-      const { base64, mimeType } = await fileToBase64(file);
+      const startedAt = performance.now();
+      const originalMode =
+        new URLSearchParams(window.location.search).get('labelScan') === 'original';
+
+      const optimizedFile = originalMode
+        ? file
+        : await compressImage(file, {
+            maxDimension: 1600,
+            quality: 0.8,
+            mime: 'image/jpeg',
+          });
+
+      const { base64, mimeType } = await fileToBase64(optimizedFile);
+      const preparedAt = performance.now();
       const data = await parseInventoryLabelApi({
         imageBase64: base64,
         mimeType,
       });
+      const finishedAt = performance.now();
+      const elapsed = (finishedAt - startedAt) / 1000;
+
+      console.info('[Inventory Scan]', {
+        mode: originalMode ? 'original' : 'optimized',
+        originalKB: Math.round(file.size / 1024),
+        sentKB: Math.round(optimizedFile.size / 1024),
+        preparationMs: Math.round(preparedAt - startedAt),
+        apiMs: Math.round(finishedAt - preparedAt),
+        totalMs: Math.round(finishedAt - startedAt),
+      });
+
       const type = (data?.type || '').toString();
       const code = (data?.code || '').toString();
       if (!type && !code) {
@@ -93,7 +119,7 @@ const InventoryPage = ({ online = true }: { online?: boolean }) => {
             i === idx ? { ...it, type: type || it.type, code: code || it.code } : it
           )
         );
-        toast.success('Etiqueta lida com sucesso');
+        toast.success(`Etiqueta lida em ${elapsed.toFixed(1)} s`);
       }
     } catch (e: any) {
       toast.error('Erro ao ler etiqueta: ' + (e?.message ?? 'desconhecido'));
