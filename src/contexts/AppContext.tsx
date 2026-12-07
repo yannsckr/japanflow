@@ -125,7 +125,7 @@ export const useApp = () => {
   if (!ctx) throw new Error('useApp must be used within AppProvider');
   return ctx;
 };
-export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const AppProvider: React.FC<{ children: React.ReactNode; inventoryOnly?: boolean }> = ({ children, inventoryOnly = false }) => {
   const location = useLocation();
   const isLoginRoute = location.pathname === '/login';
   const [authenticatedUser, setAuthenticatedUser] = useState<User | null>(null);
@@ -152,7 +152,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
     return () => unsubscribe();
   }, []);
-  const dataEnabled = Boolean(authenticatedUser) && !isLoginRoute;
+  const dataEnabled = Boolean(authenticatedUser) && !isLoginRoute && !inventoryOnly;
   const costGuard = useCostGuard(dataEnabled);
   const isEconomyMode = costGuard.mode === 'economy' || costGuard.mode === 'protected';
   const isProtectedMode = costGuard.mode === 'protected';

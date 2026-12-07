@@ -1,0 +1,51 @@
+/* Escopo isolado: não interfere no ERP ou no Android. */
+.inventory-mobile {
+  min-height: 100dvh;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+.inventory-mobile-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: max(12px, env(safe-area-inset-top)) 16px 12px;
+}
+
+.inventory-mobile-content {
+  width: 100%;
+  max-width: 800px;
+  margin-inline: auto;
+  padding: 16px;
+}
+
+.inventory-mobile button {
+  min-height: 44px;
+  white-space: normal;
+}
+
+.inventory-mobile input:not([type='file']),
+.inventory-mobile textarea,
+.inventory-mobile select {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+@media (max-width: 480px) {
+  .inventory-mobile-content { padding: 12px; }
+  .inventory-mobile-content button { max-width: 100%; }
+}
+
+/* Portais Radix ficam fora do contêiner principal, mas esta folha só entra na PWA. */
+@media (max-width: 640px) {
+  [role='dialog'], [role='alertdialog'] {
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+  }
+
+  [role='dialog'] input, [role='alertdialog'] input { font-size: 16px; }
+}

@@ -123,3 +123,6 @@ google-services.json
 
 # JapanFlow local backups
 .japanflow-backups/
+
+# Inventário PWA
+/dist-inventory/

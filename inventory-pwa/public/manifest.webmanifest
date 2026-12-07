@@ -1,0 +1,19 @@
+{
+  "id": "/inventory.html",
+  "name": "JapanFlow Inventário",
+  "short_name": "Inventário",
+  "lang": "pt-BR",
+  "start_url": "/inventory.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#22242A",
+  "theme_color": "#22242A",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
