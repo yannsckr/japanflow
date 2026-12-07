@@ -47,6 +47,9 @@ describe.skipIf(!local)('inventory operations against Firestore emulator', () =>
       saveInventoryLocation(db, actor, started.id, { ...location, location_code: 'A-02' }),
     ]);
     await expect(finalizeInventory(env.authenticatedContext(other.id).firestore(), other, started.id, null)).rejects.toThrow();
+    expect((await getDoc(inv)).data()?.status).toBe('in_progress');
+    expect((await getDocs(collection(db, 'tasks'))).size).toBe(0);
+    expect((await getDocs(collection(db, 'notifications'))).size).toBe(0);
     const outcomes = await Promise.all([finalizeInventory(db, actor, started.id, null), finalizeInventory(db, actor, started.id, null)]);
     expect(outcomes.sort()).toEqual(['already-completed', 'completed']);
     expect(await finalizeInventory(db, actor, started.id, location)).toBe('already-completed');
@@ -57,6 +60,19 @@ describe.skipIf(!local)('inventory operations against Firestore emulator', () =>
     expect((await getDocs(collection(db, 'notifications'))).size).toBe(1);
     expect((await getDoc(doc(db, 'admin_popups', started.popup_id))).exists()).toBe(false);
     await expect(cancelInventory(db, actor, started.id)).rejects.toThrow();
+  }, 30000);
+  it('finalizes a single authorized session with pending input in one transaction', async () => {
+    const db = env.authenticatedContext(actor.id).firestore();
+    const started = await startInventory(db, actor, 'QA-SINGLE');
+    const tasksBefore = (await getDocs(collection(db, 'tasks'))).size;
+    const notificationsBefore = (await getDocs(collection(db, 'notifications'))).size;
+    expect(await finalizeInventory(db, actor, started.id, location)).toBe('completed');
+    const result = (await getDoc(doc(db, 'inventories', started.id))).data()!;
+    expect(result.status).toBe('completed');
+    expect(result.locations).toEqual([location]);
+    expect((await getDocs(collection(db, 'tasks'))).size).toBe(tasksBefore + 1);
+    expect((await getDocs(collection(db, 'notifications'))).size).toBe(notificationsBefore + 1);
+    expect((await getDoc(doc(db, 'admin_popups', started.popup_id))).exists()).toBe(false);
   }, 30000);
   it('does not finalize an empty inventory and cancels atomically', async () => {
     const db = env.authenticatedContext(actor.id).firestore();

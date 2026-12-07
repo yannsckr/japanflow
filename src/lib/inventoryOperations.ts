@@ -1,4 +1,4 @@
-import { collection, doc, runTransaction, Timestamp, type Firestore } from 'firebase/firestore';
+import { collection, doc, getDocFromServer, runTransaction, Timestamp, type Firestore } from 'firebase/firestore';
 
 const MOISES_ID = 'emp-10';
 export type InventoryItem = { code: string; type: string; quantity: string };
@@ -72,7 +72,8 @@ export async function finalizeInventory(db: Firestore, actor: Actor, id: string,
   const ref = doc(db, 'inventories', id);
   const task = doc(collection(db, 'tasks'));
   const notification = doc(collection(db, 'notifications'));
-  return runTransaction(db, async (tx) => {
+  try {
+    return await runTransaction(db, async (tx) => {
     const snapshot = await tx.get(ref);
     const data = snapshot.data();
     // A segunda tentativa após uma confirmação bem-sucedida não cria nova tarefa.
@@ -102,7 +103,24 @@ export async function finalizeInventory(db: Firestore, actor: Actor, id: string,
     });
     if (typeof data!.popup_id === 'string' && data!.popup_id) tx.delete(doc(db, 'admin_popups', data!.popup_id));
     return 'completed' as const;
-  });
+    });
+  } catch (error) {
+    // Uma finalização concorrente pode tornar a escrita antiga inválida pelas regras
+    // antes de o SDK repetir a transação. Nunca converte uma negativa genérica em sucesso.
+    const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+    if (code === 'permission-denied' || code === 'aborted' || code === 'failed-precondition') {
+      try {
+        const snapshot = await getDocFromServer(ref);
+        const data = snapshot.data();
+        if (data?.status === 'completed' && (actor.role === 'admin' || data.started_by_id === actor.id)) {
+          return 'already-completed' as const;
+        }
+      } catch {
+        // Sem confirmação do servidor, preservar o erro original e os campos do usuário.
+      }
+    }
+    throw error;
+  }
 }
 
 export async function cancelInventory(db: Firestore, actor: Actor, id: string) {
