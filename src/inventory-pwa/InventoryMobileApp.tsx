@@ -168,7 +168,7 @@ export default function InventoryMobileApp() {
           <>
             <ForcePasswordChangeDialog />
             <p className="mb-3 text-xs text-muted-foreground">Sessão: {authenticatedUser.name}</p>
-            <InventoryPage key={key} />
+            <InventoryPage key={key} online={online} />
           </>
         )}
       </main>

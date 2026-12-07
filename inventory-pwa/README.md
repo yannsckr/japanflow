@@ -1,4 +1,4 @@
-# JapanFlow Inventário — PWA (fase 2)
+# JapanFlow Inventário — PWA (fase 3)
 
 Entrada independente, sem Capacitor iOS e sem alteração do build normal. O módulo reutiliza InventoryPage, autenticação Firebase, proteção de rede e troca obrigatória de senha. A leitura existente é por foto da etiqueta enviada à API, não um leitor contínuo de código de barras.
 
@@ -46,4 +46,14 @@ O arquivo firebase.inventory.json contém somente Hosting, com target inventory 
 
 O preview tem HTTPS, mas NÃO isola os dados: usa o backend configurado nas variáveis VITE. Não executar inventários fictícios no backend real. Validar domínio do preview no Firebase Auth, App Check e CORS da API; não desativar proteções. O domínio definitivo inventario.japanflow.com.br deve ser adicionado ao site dedicado após homologação. Não aplicar regras da branch integralmente em produção sem comparação com as regras atuais e teste de regressão.
 
-Limitação: gravações de inventário, tarefa e notificação ainda usam a sequência legada, não uma transação única. Conexão instável pode deixar operações parcialmente concluídas. Revisar antes da distribuição final.
+A fase 3 usa transações Firestore para iniciar, salvar, finalizar e cancelar. A finalização confirma o estado atual e grava localização pendente, tarefa, notificação e remoção do aviso na mesma transação. A interface bloqueia ações concorrentes e gravações sem conexão detectada. Testar no emulador antes da publicação.
+
+Teste das operações (sem dados reais):
+
+    npx firebase emulators:exec --only firestore --project demo-japanflow-inventory "npm run test -- src/lib/inventoryOperations.test.ts"
+
+Após aprovação de todos os testes e conciliação das regras publicadas, publicar apenas Hosting no target dedicado:
+
+    npx firebase deploy --only hosting:inventory --config firebase.inventory.json --project japanflow-erp
+
+O link permanente do site já criado é https://japanflow-inventory.web.app. O preview não migra automaticamente a instalação existente; reinstalar a partir do endereço permanente.

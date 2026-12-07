@@ -1,16 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { db } from '@/lib/firebase';
 import {
-  addDoc,
   collection,
-  deleteDoc,
-  doc,
   onSnapshot,
   orderBy,
   query,
-  Timestamp,
-  updateDoc,
 } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,18 +17,10 @@ import ConfirmActionDialog from '@/components/ConfirmActionDialog';
 import { Plus, Play, FileText, CheckCircle2, Trash2, X, Camera, Loader2 } from 'lucide-react';
 import { Sector } from '@/types';
 import { parseInventoryLabelApi } from '@/lib/api';
+import { startInventory, saveInventoryLocation, finalizeInventory, cancelInventory, prepareLocation, type InventoryItem, type InventoryLocation } from '@/lib/inventoryOperations';
 
 const MOISES_ID = 'emp-10';
 
-interface InventoryItem {
-  code: string;
-  type: string;
-  quantity: string;
-}
-interface InventoryLocation {
-  location_code: string;
-  items: InventoryItem[];
-}
 interface Inventory {
   id: string;
   shelf_code: string;
@@ -47,7 +34,7 @@ interface Inventory {
 
 const emptyItem = (): InventoryItem => ({ code: '', type: '', quantity: '' });
 
-const InventoryPage = () => {
+const InventoryPage = ({ online = true }: { online?: boolean }) => {
   const { currentUser } = useApp();
   const [shelfCode, setShelfCode] = useState('');
   const [inventories, setInventories] = useState<Inventory[]>([]);
@@ -59,6 +46,10 @@ const InventoryPage = () => {
   const [locationCode, setLocationCode] = useState('');
   const [items, setItems] = useState<InventoryItem[]>(() => Array.from({ length: 5 }, emptyItem));
   const [scanningIdx, setScanningIdx] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
+  const operationLock = useRef(false);
+  const scanLock = useRef(false);
+  const blocked = saving || scanningIdx !== null || !online;
   const [confirmAction, setConfirmAction] = useState<{
     title: string;
     description: string;
@@ -80,7 +71,8 @@ const InventoryPage = () => {
     });
 
   const handleScan = async (idx: number, file: File | null) => {
-    if (!file) return;
+    if (!file || !online || operationLock.current || scanLock.current) return;
+    scanLock.current = true;
     setScanningIdx(idx);
     try {
       const { base64, mimeType } = await fileToBase64(file);
@@ -103,6 +95,7 @@ const InventoryPage = () => {
     } catch (e: any) {
       toast.error('Erro ao ler etiqueta: ' + (e?.message ?? 'desconhecido'));
     } finally {
+      scanLock.current = false;
       setScanningIdx(null);
     }
   };
@@ -112,11 +105,8 @@ const InventoryPage = () => {
   const isEstoque = currentUser?.sectors?.includes('estoque' as Sector);
   const canReports = isAdmin || isMoises;
 
-  const load = async () => {
-    // Mantido por compatibilidade; o listener abaixo já mantém a lista atualizada.
-  };
-
   useEffect(() => {
+    if (!isAdmin && !isEstoque && !isMoises) return;
     const inventoriesQuery = query(collection(db, 'inventories'), orderBy('started_at', 'desc'));
 
     const unsubscribe = onSnapshot(
@@ -148,66 +138,40 @@ const InventoryPage = () => {
     );
 
     return () => unsubscribe();
-  }, []);
+  }, [isAdmin, isEstoque, isMoises]);
 
-  const handleStart = async () => {
-    if (!shelfCode.trim() || !currentUser) return;
-    const shelf = shelfCode.trim().toUpperCase();
+  const resetFields = () => {
+    setLocationCode('');
+    setItems(Array.from({ length: 5 }, emptyItem));
+  };
 
+  const operate = async (action: () => Promise<void>) => {
+    if (operationLock.current || scanLock.current || !online) return;
+    operationLock.current = true;
+    setSaving(true);
     try {
-      const inventoryRef = await addDoc(collection(db, 'inventories'), {
-        shelf_code: shelf,
-        status: 'in_progress',
-        started_by_id: currentUser.id,
-        started_by_name: currentUser.name,
-        locations: [],
-        started_at: Timestamp.now(),
-        finished_at: null,
-      });
-
-      const popupRef = await addDoc(collection(db, 'admin_popups'), {
-        title: `📦 Inventário em andamento - Prateleira ${shelf}`,
-        content: `A prateleira ${shelf} está em processo de inventário.
-
-Se precisar de algum item dela, entre em contato com o Estoque antes de retirar.
-
-Iniciado por ${currentUser.name}.`,
-        created_by: currentUser.id,
-        target_mode: 'all',
-        target_sectors: [],
-        target_users: [],
-        attachments: [],
-        created_at: Timestamp.now(),
-      });
-
-      await updateDoc(doc(db, 'inventories', inventoryRef.id), {
-        popup_id: popupRef.id,
-        updated_at: Timestamp.now(),
-      });
-
-      const inv = {
-        id: inventoryRef.id,
-        shelf_code: shelf,
-        status: 'in_progress' as const,
-        started_by_id: currentUser.id,
-        started_by_name: currentUser.name,
-        locations: [],
-        started_at: new Date().toISOString(),
-        finished_at: null,
-        popup_id: popupRef.id,
-      } as any;
-
-      setShelfCode('');
-      setActiveInventory(inv);
-      setLocationCode('');
-      setItems(Array.from({ length: 5 }, emptyItem));
-      toast.success('Inventário iniciado e equipe notificada');
+      await action();
     } catch (error) {
-      console.error(error);
-      toast.error('Erro ao iniciar inventário');
-      return;
+      console.error('Erro na operação de inventário:', error);
+      toast.error(error instanceof Error ? error.message : 'Não foi possível concluir a operação.');
+    } finally {
+      operationLock.current = false;
+      setSaving(false);
     }
   };
+
+  const handleStart = () => operate(async () => {
+    if (!shelfCode.trim() || !currentUser) return;
+    const shelf = shelfCode.trim().toUpperCase();
+    const created = await startInventory(db, currentUser, shelf);
+    setActiveInventory({
+      ...created, shelf_code: shelf, status: 'in_progress', started_by_id: currentUser.id,
+      started_by_name: currentUser.name, locations: [], finished_at: null,
+    });
+    setShelfCode('');
+    resetFields();
+    toast.success('Inventário iniciado e equipe notificada');
+  });
 
   const addItemFields = () => {
     setItems((prev) => [...prev, ...Array.from({ length: 3 }, emptyItem)]);
@@ -217,129 +181,33 @@ Iniciado por ${currentUser.name}.`,
     setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, [field]: value } : it)));
   };
 
-  const saveCurrentLocation = async (): Promise<Inventory | null> => {
-    if (!activeInventory) return null;
-    if (!locationCode.trim()) {
-      toast.error('Informe o código de localização');
-      return null;
-    }
-    const cleanItems = items
-      .map((i) => ({ code: i.code.trim(), type: i.type.trim(), quantity: i.quantity.trim() }))
-      .filter((i) => i.code || i.type || i.quantity);
-    if (cleanItems.length === 0) {
-      toast.error('Adicione ao menos um item');
-      return null;
-    }
-    const newLocations = [
-      ...(activeInventory.locations || []),
-      { location_code: locationCode.trim().toUpperCase(), items: cleanItems },
-    ];
-    try {
-      await updateDoc(doc(db, 'inventories', activeInventory.id), {
-        locations: newLocations,
-        updated_at: Timestamp.now(),
-      });
-    } catch (error) {
-      console.error(error);
-      toast.error('Erro ao salvar localização');
-      return null;
-    }
-    const updated = { ...activeInventory, locations: newLocations } as Inventory;
-    setActiveInventory(updated);
-    return updated;
-  };
-
-  const handleAddAnotherLocation = async () => {
-    const updated = await saveCurrentLocation();
-    if (!updated) return;
-    setLocationCode('');
-    setItems(Array.from({ length: 5 }, emptyItem));
-    toast.success('Localização adicionada. Continue com a próxima.');
-  };
-
-  const buildReportText = (inv: Inventory) => {
-    const sections = inv.locations
-      .map((loc) => {
-        const itemsText = loc.items
-          .map((it) => `  • Código ${it.code} — ${it.type} — Qtd: ${it.quantity}`)
-          .join('\n');
-        return `Localização: ${loc.location_code}\n${itemsText}`;
-      })
-      .join('\n\n');
-    return `Relatório de Inventário — Prateleira ${inv.shelf_code}\nRealizado por: ${inv.started_by_name}\n\n${sections}`;
-  };
-
-  const handleFinalize = async () => {
+  const handleAddAnotherLocation = () => operate(async () => {
     if (!activeInventory || !currentUser) return;
-    // Save the in-progress location (if user filled it), but don't force them
-    let finalInv: Inventory = activeInventory;
+    const location = prepareLocation(locationCode, items);
+    const locations = await saveInventoryLocation(db, currentUser, activeInventory.id, location);
+    setActiveInventory({ ...activeInventory, locations });
+    resetFields();
+    toast.success('Localização adicionada. Continue com a próxima.');
+  });
+
+  const handleFinalize = () => operate(async () => {
+    if (!activeInventory || !currentUser) return;
     const hasPending = locationCode.trim() || items.some((i) => i.code || i.type || i.quantity);
-    if (hasPending) {
-      const updated = await saveCurrentLocation();
-      if (!updated) return;
-      finalInv = updated;
-    }
-    if (!finalInv.locations || finalInv.locations.length === 0) {
-      toast.error('Adicione ao menos uma localização antes de finalizar');
-      return;
-    }
-
-    const reportText = buildReportText(finalInv);
-
-    // Generate task for Moisés
-    const taskRef = await addDoc(collection(db, 'tasks'), {
-      board_visible: true,
-      title: `📋 Baixa de Inventário - Prateleira ${finalInv.shelf_code}`,
-      description: `Realizar a baixa no sistema referente ao inventário da prateleira ${finalInv.shelf_code}.
-
-${reportText}`,
-      status: 'todo',
-      priority: 'medium',
-      assignee_id: MOISES_ID,
-      created_by: currentUser.id,
-      deadline: '',
-      sector: 'estoque',
-      status_history: [{ status: 'todo', enteredAt: new Date().toISOString() }],
-      created_at: Timestamp.now(),
-      updated_at: Timestamp.now(),
-    });
-
-    await updateDoc(doc(db, 'inventories', finalInv.id), {
-      status: 'completed',
-      finished_at: Timestamp.now(),
-      task_id: taskRef.id,
-      updated_at: Timestamp.now(),
-    });
-
-    await addDoc(collection(db, 'notifications'), {
-      user_id: MOISES_ID,
-      message: `Nova baixa de inventário disponível — Prateleira ${finalInv.shelf_code}`,
-      type: 'task_created',
-      read: false,
-      created_at: Timestamp.now(),
-    });
-
-    if ((finalInv as any).popup_id) {
-      await deleteDoc(doc(db, 'admin_popups', (finalInv as any).popup_id));
-    }
-
+    const pending = hasPending ? prepareLocation(locationCode, items) : null;
+    await finalizeInventory(db, currentUser, activeInventory.id, pending);
+    setActiveInventory(null);
+    resetFields();
     toast.success('Inventário finalizado e tarefa enviada a Moisés');
-    setActiveInventory(null);
-    setLocationCode('');
-    setItems(Array.from({ length: 5 }, emptyItem));
-  };
+  });
 
-  const handleCancel = async () => {
-    if (!activeInventory) return;
-    if ((activeInventory as any).popup_id) {
-      await deleteDoc(doc(db, 'admin_popups', (activeInventory as any).popup_id));
-    }
-    await deleteDoc(doc(db, 'inventories', activeInventory.id));
+  const handleCancel = () => operate(async () => {
+    if (!activeInventory || !currentUser) return;
+    await cancelInventory(db, currentUser, activeInventory.id);
     setActiveInventory(null);
-    setLocationCode('');
-    setItems(Array.from({ length: 5 }, emptyItem));
+    resetFields();
+    setConfirmAction(null);
     toast.success('Inventário cancelado');
-  };
+  });
 
   const inProgress = inventories.filter((i) => i.status === 'in_progress');
   const completed = inventories.filter((i) => i.status === 'completed');
@@ -392,12 +260,13 @@ ${reportText}`,
               <div className="min-w-0 flex-1">
                 <Label>Código da prateleira</Label>
                 <Input
+                  disabled={saving}
                   placeholder="Ex: F7E"
                   value={shelfCode}
                   onChange={(e) => setShelfCode(e.target.value)}
                 />
               </div>
-              <Button onClick={handleStart} disabled={!shelfCode.trim()}>
+              <Button onClick={handleStart} disabled={blocked || !shelfCode.trim()}>
                 <Play className="h-4 w-4" />
                 Iniciar
               </Button>
@@ -430,7 +299,7 @@ ${reportText}`,
                     </div>
                   </div>
                   {(inv.started_by_id === currentUser?.id || isAdmin) && (
-                    <Button size="sm" variant="outline" onClick={() => setActiveInventory(inv)}>
+                    <Button size="sm" variant="outline" disabled={blocked} onClick={() => setActiveInventory(inv)}>
                       Continuar
                     </Button>
                   )}
@@ -453,6 +322,7 @@ ${reportText}`,
             <Button
               variant="ghost"
               size="sm"
+              disabled={blocked}
               onClick={() =>
                 setConfirmAction({
                   title: 'Cancelar inventário',
@@ -482,6 +352,7 @@ ${reportText}`,
           <div>
             <Label>Código de localização</Label>
             <Input
+              disabled={saving}
               placeholder="Ex: F7E-1/A"
               value={locationCode}
               onChange={(e) => setLocationCode(e.target.value)}
@@ -509,7 +380,7 @@ ${reportText}`,
                     accept="image/*"
                     capture="environment"
                     className="hidden"
-                    disabled={scanningIdx !== null}
+                    disabled={blocked}
                     onChange={(e) => {
                       const f = e.target.files?.[0] ?? null;
                       e.currentTarget.value = '';
@@ -519,18 +390,21 @@ ${reportText}`,
                 </label>
                 <Input
                   className="col-span-10 sm:col-span-4"
+                  disabled={saving || scanningIdx !== null}
                   placeholder="Código"
                   value={it.code}
                   onChange={(e) => updateItem(idx, 'code', e.target.value)}
                 />
                 <Input
                   className="col-span-6 sm:col-span-3"
+                  disabled={saving || scanningIdx !== null}
                   placeholder="Tipo do item"
                   value={it.type}
                   onChange={(e) => updateItem(idx, 'type', e.target.value)}
                 />
                 <Input
                   className="col-span-4 sm:col-span-3"
+                  disabled={saving || scanningIdx !== null}
                   placeholder="Qtd"
                   type="number"
                   value={it.quantity}
@@ -540,6 +414,7 @@ ${reportText}`,
                   className="col-span-2 sm:col-span-1"
                   variant="ghost"
                   size="icon"
+                  disabled={saving || scanningIdx !== null}
                   onClick={() => setItems((prev) => prev.filter((_, i) => i !== idx))}
                   title="Remover"
                 >
@@ -547,16 +422,17 @@ ${reportText}`,
                 </Button>
               </div>
             ))}
-            <Button variant="outline" size="sm" onClick={addItemFields}>
+            <Button variant="outline" size="sm" disabled={saving || scanningIdx !== null} onClick={addItemFields}>
               <Plus className="h-4 w-4" /> Novo item
             </Button>
           </div>
 
+          {saving && <p role="status" className="text-sm text-muted-foreground">Salvando no servidor...</p>}
           <div className="flex flex-col gap-2 border-t border-border/70 pt-4 sm:flex-row sm:flex-wrap">
-            <Button variant="outline" onClick={handleAddAnotherLocation}>
+            <Button variant="outline" disabled={blocked} onClick={handleAddAnotherLocation}>
               Salvar localização e adicionar outra
             </Button>
-            <Button onClick={handleFinalize}>
+            <Button disabled={blocked} onClick={handleFinalize}>
               <CheckCircle2 className="h-4 w-4" />
               Finalizar inventário
             </Button>
@@ -633,15 +509,15 @@ ${reportText}`,
 
       <ConfirmActionDialog
         open={!!confirmAction}
-        onOpenChange={(open) => !open && setConfirmAction(null)}
+        onOpenChange={(open) => !open && !saving && setConfirmAction(null)}
         title={confirmAction?.title || 'Confirmar ação'}
         description={confirmAction?.description || ''}
         confirmLabel={confirmAction?.confirmLabel}
         destructive={confirmAction?.destructive}
+        loading={saving}
         onConfirm={async () => {
           if (!confirmAction) return;
           await confirmAction.action();
-          setConfirmAction(null);
         }}
       />
     </div>
