@@ -43,6 +43,7 @@ interface Props {
   motoboys: Array<{ id: string; name: string }>;
   currentUserId: string;
   canManage: boolean;
+  canCloseRide?: boolean;
   canManageBacklog: boolean;
   isMotoboyOnly: boolean;
   onCreateRide: () => void;
@@ -109,6 +110,7 @@ export default function MotoboyOperationsDashboard({
   motoboys,
   currentUserId,
   canManage,
+  canCloseRide = false,
   canManageBacklog,
   isMotoboyOnly,
   onCreateRide,
@@ -863,7 +865,11 @@ export default function MotoboyOperationsDashboard({
           </form>
         </DialogContent>
       </Dialog>
-      <MotoboyRideDetailsDialog ride={rideDetails} onClose={() => setRideDetails(null)} />
+      <MotoboyRideDetailsDialog
+        ride={assignments.find((ride) => ride.id === rideDetails?.id) ?? null}
+        onClose={() => setRideDetails(null)}
+        canCloseRide={canCloseRide && !isMotoboyOnly}
+      />
 
       <Dialog open={plannerOpen} onOpenChange={setPlannerOpen}>
         <DialogContent className="max-h-[90vh] max-w-5xl overflow-y-auto">

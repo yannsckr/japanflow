@@ -1003,6 +1003,7 @@ const DepartmentalPage = () => {
               motoboys={motoboys}
               currentUserId={currentUser.id}
               canManage={canManageMotoboy}
+              canCloseRide={isAdmin || featPerms.hasFeature(currentUser.id, 'motoboy_management')}
               canManageBacklog={isAdmin || isExpeditionDispatcher}
               onCreateRide={() => setDialog('motoboy')}
               onDesignateRide={(id, riderId) => dept.designateMotoboyRide(id, riderId)}

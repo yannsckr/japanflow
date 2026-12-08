@@ -159,6 +159,48 @@ exports.motoboyAdmin = onCall(
       });
       return { ok: true };
     }
+    if (input.action === 'closeRide') {
+      const rideId = id(input.rideId);
+      const targetId = id(input.userId);
+      const reason = str(input.reason, 500);
+      if (reason.length < 5) fail('Justificativa obrigatória.');
+      assertTestRiderAccess(who.uid, targetId);
+      const ref = db.doc(`motoboy_assignments/${rideId}`);
+      return db.runTransaction(async (tx) => {
+        const currentActor = await actor(request, tx);
+        assertTestRiderAccess(currentActor.uid, targetId);
+        const old = await tx.get(ref);
+        const v = old.data();
+        if (!v || v.assigned_to !== targetId || v.report_summary_only === true)
+          fail('Corrida inválida ou redesignada. Atualize os detalhes.');
+        if (v.status === 'completed') return { ok: true, alreadyClosed: true };
+        if (!['pending', 'accepted'].includes(v.status))
+          throw new HttpsError('failed-precondition', 'Esta corrida não pode ser encerrada.');
+        const now = Timestamp.now();
+        if (
+          (v.assigned_at?.toMillis?.() ?? 0) > now.toMillis() ||
+          (v.accepted_at?.toMillis?.() ?? 0) > now.toMillis()
+        )
+          fail('Horários da corrida inválidos.');
+        const values = {
+          status: 'completed',
+          completed_at: now,
+          completion_source: 'administrative',
+          admin_corrected: true,
+          updated_at: FieldValue.serverTimestamp(),
+        };
+        tx.update(ref, values);
+        tx.create(db.collection('motoboy_admin_audit').doc(), {
+          actor: currentActor.uid,
+          target: ref.path,
+          reason,
+          before: project(v, rideFields),
+          after: project({ ...v, ...values }, rideFields),
+          at: FieldValue.serverTimestamp(),
+        });
+        return { ok: true, alreadyClosed: false };
+      });
+    }
     const uid = id(input.userId);
     assertTestRiderAccess(who.uid, uid);
     const day = input.day;

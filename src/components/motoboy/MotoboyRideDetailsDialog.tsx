@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import app from '@/lib/firebase';
@@ -24,6 +25,11 @@ const fetchEstimate = httpsCallable<
   { distanceMeters: number; isRouteLeg: boolean }
 >(getFunctions(app, 'southamerica-east1'), 'googleRoutePlanner');
 
+const closeRide = httpsCallable<
+  { action: 'closeRide'; rideId: string; userId: string; reason: string },
+  { ok: boolean; alreadyClosed: boolean }
+>(getFunctions(app, 'southamerica-east1'), 'motoboyAdmin');
+
 type Point = { lat: number; lng: number; accuracy: number; at: number };
 const dateTime = (value: string | null) =>
   value
@@ -33,9 +39,11 @@ const dateTime = (value: string | null) =>
 export default function MotoboyRideDetailsDialog({
   ride,
   onClose,
+  canCloseRide = false,
 }: {
   ride: MotoboyAssignment | null;
   onClose: () => void;
+  canCloseRide?: boolean;
 }) {
   const [points, setPoints] = useState<Point[]>([]);
   const [error, setError] = useState('');
@@ -43,6 +51,48 @@ export default function MotoboyRideDetailsDialog({
   const [proofPreviewOpen, setProofPreviewOpen] = useState(false);
   const [estimatedMeters, setEstimatedMeters] = useState<number | null>(null);
   const [estimateError, setEstimateError] = useState(false);
+
+  const [closing, setClosing] = useState(false);
+  const closeLock = useRef(false);
+  const canClose =
+    canCloseRide && !!ride?.assignedTo && ['pending', 'accepted'].includes(ride.status);
+
+  const handleCloseRide = async () => {
+    if (!canClose || !ride?.assignedTo || closeLock.current) return;
+    const reason = window
+      .prompt(
+        'Encerrar administrativamente a corrida de ' +
+          (ride.clientName || ride.description || ride.id) +
+          '? Isso registra a conclusão, sem criar comprovante ou GPS. Informe a justificativa (mínimo 5 caracteres):'
+      )
+      ?.trim();
+    if (!reason) return;
+    if (reason.length < 5 || reason.length > 500) {
+      toast.error('Informe uma justificativa entre 5 e 500 caracteres.');
+      return;
+    }
+    closeLock.current = true;
+    setClosing(true);
+    try {
+      const result = await closeRide({
+        action: 'closeRide',
+        rideId: ride.id,
+        userId: ride.assignedTo,
+        reason,
+      });
+      toast.success(
+        result.data.alreadyClosed
+          ? 'A corrida já estava encerrada.'
+          : 'Corrida encerrada com auditoria.'
+      );
+      onClose();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Não foi possível encerrar a corrida.');
+    } finally {
+      closeLock.current = false;
+      setClosing(false);
+    }
+  };
 
   const telemetryRideId = ride?.id;
 
@@ -130,7 +180,7 @@ export default function MotoboyRideDetailsDialog({
       <Dialog
         open={!!ride}
         onOpenChange={(open) => {
-          if (!open) onClose();
+          if (!open && !closeLock.current) onClose();
         }}
       >
         <DialogContent className="flex max-h-[92vh] max-w-4xl flex-col overflow-hidden p-0">
@@ -242,6 +292,19 @@ export default function MotoboyRideDetailsDialog({
               O percurso exibido usa amostras GPS reais, não a rota estimada do Google. A distância
               exibida é parcial e não substitui o hodômetro no fechamento.
             </p>
+            {canClose && (
+              <div className="flex justify-end border-t border-border pt-3">
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={closing}
+                  onClick={() => void handleCloseRide()}
+                >
+                  <PackageCheck className="mr-2 h-4 w-4" />
+                  {closing ? 'Encerrando…' : 'Encerrar corrida'}
+                </Button>
+              </div>
+            )}
           </div>
         </DialogContent>
       </Dialog>
