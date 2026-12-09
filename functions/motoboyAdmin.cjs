@@ -4,6 +4,39 @@ const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestor
 const { assertTestRiderAccess } = require('./motoboyTestRiderAccess.cjs');
 const db = getFirestore();
 const { carryOpenRides } = require('./motoboyBacklogClose.cjs');
+const { saoPauloDay } = require('./motoboyJourneyCore.cjs');
+
+function blocksHistoricalClose(ride, day) {
+  if (ride.report_summary_only === true) return false;
+
+  if (!['pending', 'accepted', 'pending_approval'].includes(ride.status))
+    return false;
+
+  const fields = [
+    'scheduled_for',
+    'assigned_at',
+    'created_at',
+    'accepted_at',
+  ];
+
+  const dates = [];
+
+  for (const field of fields) {
+    const raw = ride[field];
+
+    if (raw == null || raw === '') continue;
+
+    const parsed = saoPauloDay(raw);
+
+    if (!parsed) return true;
+
+    dates.push(parsed);
+  }
+
+  if (dates.length === 0) return true;
+
+  return dates.some((date) => date <= day);
+}
 const fail = (message) => {
   throw new HttpsError('invalid-argument', message);
 };
@@ -295,18 +328,18 @@ exports.motoboyAdmin = onCall(
             if (day !== dayOf(new Date()))
               throw new HttpsError('aborted', 'O dia mudou durante o encerramento.');
           } else {
-            // Do not move today's assignments while correcting an old shift.
+            // Historical correction must never move live assignments.
             const pending = await tx.get(
               db
                 .collection('motoboy_assignments')
                 .where('assigned_to', '==', uid)
-                .where('status', 'in', ['pending', 'accepted'])
-                .limit(1)
+                .where('status', 'in', ['pending', 'accepted', 'pending_approval'])
             );
-            if (!pending.empty)
+
+            if (pending.docs.some((doc) => blocksHistoricalClose(doc.data(), day)))
               throw new HttpsError(
                 'failed-precondition',
-                'Use a recuperacao historica auditada para esta jornada.'
+                'Existem corridas historicas abertas ou com data incerta. Revise os registros antes de encerrar esta jornada.'
               );
           }
         }

@@ -258,3 +258,105 @@ test('closeRide preserves the test rider restriction', async () => {
   );
   assert.equal(audits().length, 0);
 });
+
+
+test('historical journey closure preserves later assignments and evidence', async () => {
+  seed();
+
+  const path = `motoboy_journeys/rider_${day}`;
+
+  set(path, {
+    ...journey,
+    started_at: Timestamp.fromDate(new Date(at('11'))),
+    ended_at: null,
+    end_odometer: null,
+    start_photo_path: 'original-proof',
+  });
+
+  set('motoboy_assignments/later', {
+    assigned_to: 'rider',
+    status: 'accepted',
+    created_at: Timestamp.fromDate(new Date('2025-11-27T12:00:00Z')),
+    assigned_at: Timestamp.fromDate(new Date('2025-11-27T12:00:00Z')),
+  });
+
+  const before = store.get('motoboy_assignments/later');
+  const loaded = await invoke('manager', { action: 'load', ...base });
+
+  await invoke('manager', {
+    action: 'journey',
+    ...base,
+    revision: loaded.journey.revision,
+    values: journey,
+  });
+
+  assert.equal(store.get(path).data.odometer_km, 20);
+  assert.equal(store.get(path).data.start_photo_path, 'original-proof');
+  assert.deepEqual(store.get('motoboy_assignments/later'), before);
+  assert.equal(audits().length, 1);
+});
+
+test('historical closure rejects undated active assignments', async () => {
+  seed();
+
+  set('motoboy_assignments/unknown', {
+    assigned_to: 'rider',
+    status: 'pending',
+  });
+
+  await assert.rejects(
+    invoke('manager', {
+      action: 'journey',
+      ...base,
+      revision: '',
+      values: journey,
+    }),
+    { code: 'failed-precondition' }
+  );
+
+  assert.equal(audits().length, 0);
+});
+
+test('historical closure rejects unresolved pending approval', async () => {
+  seed();
+
+  set('motoboy_assignments/approval', {
+    assigned_to: 'rider',
+    status: 'pending_approval',
+    created_at: Timestamp.fromDate(new Date(at('12'))),
+  });
+
+  await assert.rejects(
+    invoke('manager', {
+      action: 'journey',
+      ...base,
+      revision: '',
+      values: journey,
+    }),
+    { code: 'failed-precondition' }
+  );
+
+  assert.equal(audits().length, 0);
+});
+
+test('historical closure rejects malformed assignment dates', async () => {
+  seed();
+
+  set('motoboy_assignments/invalid', {
+    assigned_to: 'rider',
+    status: 'pending',
+    created_at: 'invalid-date',
+  });
+
+  await assert.rejects(
+    invoke('manager', {
+      action: 'journey',
+      ...base,
+      revision: '',
+      values: journey,
+    }),
+    { code: 'failed-precondition' }
+  );
+
+  assert.equal(audits().length, 0);
+});
