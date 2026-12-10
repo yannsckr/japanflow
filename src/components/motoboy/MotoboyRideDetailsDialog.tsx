@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import { collection, doc, getDocFromServer, onSnapshot, query, where } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import app from '@/lib/firebase';
 import {
@@ -10,6 +10,7 @@ import {
   ImageIcon,
   MapPinned,
   PackageCheck,
+  Pencil,
   Route,
   ShieldAlert,
 } from 'lucide-react';
@@ -30,21 +31,35 @@ const closeRide = httpsCallable<
   { ok: boolean; alreadyClosed: boolean }
 >(getFunctions(app, 'southamerica-east1'), 'motoboyAdmin');
 
+const editCompletedRideAddress = httpsCallable<
+  {
+    action: 'editCompletedRideAddress';
+    rideId: string;
+    userId: string;
+    location: string;
+    previousLocation: string;
+    reason: string;
+  },
+  { ok: boolean; unchanged: boolean }
+>(getFunctions(app, 'southamerica-east1'), 'motoboyAdmin');
+
 type Point = { lat: number; lng: number; accuracy: number; at: number };
 const dateTime = (value: string | null) =>
   value
     ? new Date(value).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })
     : 'Não registrado';
 
-export default function MotoboyRideDetailsDialog({
-  ride,
-  onClose,
-  canCloseRide = false,
-}: {
+type Props = {
   ride: MotoboyAssignment | null;
   onClose: () => void;
   canCloseRide?: boolean;
-}) {
+};
+
+export default function MotoboyRideDetailsDialog(props: Props) {
+  return <RideDetails key={props.ride?.id ?? 'closed'} {...props} />;
+}
+
+function RideDetails({ ride, onClose, canCloseRide = false }: Props) {
   const [points, setPoints] = useState<Point[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -53,12 +68,29 @@ export default function MotoboyRideDetailsDialog({
   const [estimateError, setEstimateError] = useState(false);
 
   const [closing, setClosing] = useState(false);
-  const closeLock = useRef(false);
+  const [editingAddress, setEditingAddress] = useState(false);
+  const [editAddress, setEditAddress] = useState('');
+  const [editPreviousAddress, setEditPreviousAddress] = useState('');
+  const [editReason, setEditReason] = useState('');
+  const [savingAddress, setSavingAddress] = useState(false);
+  const operationLock = useRef(false);
+  const active = useRef(false);
+
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
+
   const canClose =
     canCloseRide && !!ride?.assignedTo && ['pending', 'accepted'].includes(ride.status);
+  const canEditAddress =
+    canCloseRide && !!ride?.assignedTo && ride.status === 'completed' && !ride.routeId;
+  const busy = closing || savingAddress;
 
   const handleCloseRide = async () => {
-    if (!canClose || !ride?.assignedTo || closeLock.current) return;
+    if (!canClose || !ride?.assignedTo || operationLock.current) return;
     const reason = window
       .prompt(
         'Encerrar administrativamente a corrida de ' +
@@ -71,7 +103,7 @@ export default function MotoboyRideDetailsDialog({
       toast.error('Informe uma justificativa entre 5 e 500 caracteres.');
       return;
     }
-    closeLock.current = true;
+    operationLock.current = true;
     setClosing(true);
     try {
       const result = await closeRide({
@@ -80,17 +112,86 @@ export default function MotoboyRideDetailsDialog({
         userId: ride.assignedTo,
         reason,
       });
-      toast.success(
-        result.data.alreadyClosed
-          ? 'A corrida já estava encerrada.'
-          : 'Corrida encerrada com auditoria.'
-      );
-      onClose();
+      if (active.current) {
+        toast.success(
+          result.data.alreadyClosed
+            ? 'A corrida já estava encerrada.'
+            : 'Corrida encerrada com auditoria.'
+        );
+        onClose();
+      }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Não foi possível encerrar a corrida.');
+      if (active.current)
+        toast.error(
+          error instanceof Error ? error.message : 'Não foi possível encerrar a corrida.'
+        );
     } finally {
-      closeLock.current = false;
-      setClosing(false);
+      operationLock.current = false;
+      if (active.current) setClosing(false);
+    }
+  };
+
+  const handleEditAddress = async () => {
+    const location = editAddress.trim();
+    const reason = editReason.trim();
+    if (
+      !canEditAddress ||
+      !ride?.assignedTo ||
+      operationLock.current ||
+      location.length < 8 ||
+      location.length > 400 ||
+      reason.length < 5 ||
+      reason.length > 500
+    )
+      return;
+    operationLock.current = true;
+    setSavingAddress(true);
+    try {
+      const result = await editCompletedRideAddress({
+        action: 'editCompletedRideAddress',
+        rideId: ride.id,
+        userId: ride.assignedTo,
+        location,
+        previousLocation: editPreviousAddress,
+        reason,
+      });
+      if (!result.data.ok) throw new Error('A correção não foi confirmada.');
+      if (active.current) {
+        setEstimatedMeters(null);
+        setEstimateError(false);
+      }
+      try {
+        await fetchEstimate({ action: 'estimateRideAndPersist', rideId: ride.id });
+        // The planner may skip a stale write; verify persisted values, not just HTTP success.
+        const saved = (await getDocFromServer(doc(db, 'motoboy_assignments', ride.id))).data();
+        if (
+          !saved ||
+          saved.location !== location ||
+          saved.assigned_to !== ride.assignedTo ||
+          saved.status !== 'completed' ||
+          saved.route_id ||
+          ![saved.expected_distance_meters, saved.expected_return_meters].every(
+            (value) =>
+              typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 500000
+          )
+        )
+          throw new Error('Estimativa não confirmada.');
+        if (active.current) toast.success('Endereço salvo e distância recalculada.');
+      } catch {
+        if (active.current)
+          toast.warning(
+            'Endereço salvo. Distância não confirmada; consulte novamente para recalcular.'
+          );
+      }
+      if (active.current) onClose();
+    } catch (error) {
+      if (active.current)
+        toast.error(
+          error instanceof Error ? error.message : 'Não foi possível corrigir o endereço.'
+        );
+    } finally {
+      operationLock.current = false;
+      if (active.current) setSavingAddress(false);
     }
   };
 
@@ -141,9 +242,15 @@ export default function MotoboyRideDetailsDialog({
       setEstimateError(false);
       return;
     }
+    if (editingAddress || savingAddress) return;
     if (ride.expectedDistanceMeters != null || ride.expectedLegMeters != null) {
       setEstimatedMeters(ride.expectedLegMeters ?? ride.expectedDistanceMeters);
       setEstimateError(false);
+      return;
+    }
+    if (!ride.routeId && !ride.location?.trim()) {
+      setEstimatedMeters(null);
+      setEstimateError(true);
       return;
     }
     let mounted = true;
@@ -159,7 +266,15 @@ export default function MotoboyRideDetailsDialog({
     return () => {
       mounted = false;
     };
-  }, [ride?.id, ride?.expectedDistanceMeters, ride?.expectedLegMeters]);
+  }, [
+    ride?.id,
+    ride?.location,
+    ride?.routeId,
+    ride?.expectedDistanceMeters,
+    ride?.expectedLegMeters,
+    editingAddress,
+    savingAddress,
+  ]);
 
   const stats = useMemo(() => {
     let meters = 0;
@@ -180,7 +295,7 @@ export default function MotoboyRideDetailsDialog({
       <Dialog
         open={!!ride}
         onOpenChange={(open) => {
-          if (!open && !closeLock.current) onClose();
+          if (!open && !operationLock.current) onClose();
         }}
       >
         <DialogContent className="flex max-h-[92vh] max-w-4xl flex-col overflow-hidden p-0">
@@ -189,30 +304,50 @@ export default function MotoboyRideDetailsDialog({
               <DialogTitle className="flex items-center gap-2 text-lg">
                 <Route className="h-5 w-5 text-primary" /> Detalhes da corrida
               </DialogTitle>
-              {ride?.proofUrl && (
-                <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {canEditAddress && (
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     className="gap-1.5"
-                    onClick={() => setProofPreviewOpen(true)}
+                    disabled={busy || editingAddress}
+                    onClick={() => {
+                      const original = ride?.location || '';
+                      setEditAddress(original);
+                      setEditPreviousAddress(original);
+                      setEditReason('');
+                      setEditingAddress(true);
+                    }}
                   >
-                    <ImageIcon className="h-4 w-4" /> Visualizar notinha
+                    <Pencil className="h-4 w-4" /> Editar corrida
                   </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="gap-1.5"
-                    onClick={() =>
-                      window.open(ride.proofUrl || '', '_blank', 'noopener,noreferrer')
-                    }
-                  >
-                    <ExternalLink className="h-4 w-4" /> Abrir
-                  </Button>
-                </div>
-              )}
+                )}
+                {ride?.proofUrl && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="gap-1.5"
+                      onClick={() => setProofPreviewOpen(true)}
+                    >
+                      <ImageIcon className="h-4 w-4" /> Visualizar notinha
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="gap-1.5"
+                      onClick={() =>
+                        window.open(ride.proofUrl || '', '_blank', 'noopener,noreferrer')
+                      }
+                    >
+                      <ExternalLink className="h-4 w-4" /> Abrir
+                    </Button>
+                  </div>
+                )}
+              </div>
             </div>
           </DialogHeader>
           <div className="min-h-0 space-y-4 overflow-y-auto px-5 pb-5">
@@ -224,6 +359,54 @@ export default function MotoboyRideDetailsDialog({
                 {ride?.location || 'Endereço não registrado'}
               </p>
             </div>
+            {editingAddress && canEditAddress && (
+              <div className="space-y-3 rounded-xl border p-4">
+                <h3 className="font-semibold">Editar corrida</h3>
+                <p className="text-xs text-muted-foreground">
+                  A correção preserva os horários, GPS e comprovantes originais da entrega.
+                </p>
+                <label className="block text-sm">
+                  Endereço completo
+                  <textarea
+                    className="mt-1 w-full rounded-md border bg-background p-2"
+                    rows={3}
+                    maxLength={400}
+                    disabled={busy}
+                    value={editAddress}
+                    onChange={(e) => setEditAddress(e.target.value)}
+                    placeholder="Rua, número, bairro, cidade e CEP"
+                  />
+                </label>
+                <label className="block text-sm">
+                  Justificativa
+                  <textarea
+                    className="mt-1 w-full rounded-md border bg-background p-2"
+                    rows={2}
+                    maxLength={500}
+                    disabled={busy}
+                    value={editReason}
+                    onChange={(e) => setEditReason(e.target.value)}
+                  />
+                </label>
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => setEditingAddress(false)}
+                  >
+                    Cancelar
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={busy || editAddress.trim().length < 8 || editReason.trim().length < 5}
+                    onClick={() => void handleEditAddress()}
+                  >
+                    {savingAddress ? 'Salvando e calculando…' : 'Salvar e recalcular'}
+                  </Button>
+                </div>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
               {[
                 { label: 'Início', value: dateTime(ride?.acceptedAt || null), Icon: Clock3 },
@@ -297,7 +480,7 @@ export default function MotoboyRideDetailsDialog({
                 <Button
                   type="button"
                   variant="destructive"
-                  disabled={closing}
+                  disabled={busy}
                   onClick={() => void handleCloseRide()}
                 >
                   <PackageCheck className="mr-2 h-4 w-4" />

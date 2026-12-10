@@ -192,6 +192,100 @@ exports.motoboyAdmin = onCall(
       });
       return { ok: true };
     }
+
+    if (input.action === 'editCompletedRideAddress') {
+      const rideId = id(input.rideId);
+      const targetId = id(input.userId);
+      const location = str(input.location, 400);
+      const reason = str(input.reason, 500);
+      // Preserve the exact previous address (including whitespace) for conflict detection.
+      const previousLocation = input.previousLocation;
+      if (typeof previousLocation !== 'string' || previousLocation.length > 10000)
+        fail('Endereço anterior inválido. Reabra os detalhes.');
+
+      if (location.length < 8)
+        fail('Informe um endereço completo.');
+
+      if (reason.length < 5)
+        fail('Justificativa obrigatória.');
+
+      assertTestRiderAccess(who.uid, targetId);
+
+      const ref = db.doc(`motoboy_assignments/${rideId}`);
+
+      return db.runTransaction(async (tx) => {
+        const currentActor = await actor(request, tx);
+
+        assertTestRiderAccess(currentActor.uid, targetId);
+
+        const old = await tx.get(ref);
+        const v = old.data();
+
+        if (
+          !v ||
+          v.assigned_to !== targetId ||
+          v.report_summary_only === true
+        )
+          fail('Corrida inválida.');
+
+        if (v.status !== 'completed')
+          throw new HttpsError(
+            'failed-precondition',
+            'Somente corridas finalizadas podem ser corrigidas.'
+          );
+
+        if (v.route_id)
+          throw new HttpsError(
+            'failed-precondition',
+            'Corridas agrupadas devem ser corrigidas pelo planejador.'
+          );
+
+        if (v.location === location)
+          return { ok: true, unchanged: true };
+
+        if ((v.location ?? '') !== previousLocation)
+          throw new HttpsError(
+            'aborted',
+            'Endereço alterado. Reabra os detalhes antes de salvar.'
+          );
+
+        const values = {
+          location,
+          destination_place_id: null,
+          expected_distance_meters: null,
+          expected_return_meters: null,
+          expected_leg_meters: null,
+          expected_route_total_meters: null,
+          expected_distance_calculated_at: null,
+          admin_corrected: true,
+          updated_at: FieldValue.serverTimestamp(),
+        };
+
+        tx.update(ref, values);
+
+        const fields = [
+          ...rideFields,
+          'destination_place_id',
+          'expected_distance_meters',
+          'expected_return_meters',
+          'expected_leg_meters',
+          'expected_route_total_meters',
+          'expected_distance_calculated_at',
+        ];
+
+        tx.create(db.collection('motoboy_admin_audit').doc(), {
+          actor: currentActor.uid,
+          target: ref.path,
+          action: 'editCompletedRideAddress',
+          reason,
+          before: project(v, fields),
+          after: project({ ...v, ...values }, fields),
+          at: FieldValue.serverTimestamp(),
+        });
+
+        return { ok: true, unchanged: false };
+      });
+    }
     if (input.action === 'closeRide') {
       const rideId = id(input.rideId);
       const targetId = id(input.userId);

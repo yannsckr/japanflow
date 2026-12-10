@@ -174,3 +174,52 @@ describe('monthly motoboy telemetry', () => {
     expect(pdf).toContain('308,0');
   });
 });
+
+describe('completed ride address correction', () => {
+  it('updates historical expected distance without duplicating the ride', () => {
+    const before = {
+      ...complete,
+      location: '',
+      expected_distance_meters: null,
+      expected_return_meters: null,
+    };
+
+    const edited = {
+      ...before,
+      location: 'Rua de teste, 100',
+      admin_corrected: true,
+    };
+
+    const calculated = {
+      ...edited,
+      expected_distance_meters: 5400,
+      expected_return_meters: 5800,
+    };
+
+    const history = [
+      event('1', '2026-11-26T13:00:00Z', assigned, before),
+      event('2', '2026-12-10T12:00:00Z', before, edited),
+      event('3', '2026-12-10T12:01:00Z', edited, calculated),
+    ];
+
+    const pending = rider(report(edited, history.slice(0, 2)));
+    expect(pending.days[0].expectedMissing).toBe(1);
+
+    const section = rider(report(calculated, history));
+
+    expect(section.totalAssigned).toBe(1);
+    expect(section.totalCompleted).toBe(1);
+    expect(section.totalKm).toBe(308);
+    expect(section.days[0].date).toBe('2026-11-26');
+    expect(section.days[0].expectedMeters).toBe(11200);
+    expect(section.days[0].expectedMissing ?? 0).toBe(0);
+
+    const december = rider(
+      buildMonthlyReport('2026-12', people, [], [{ id: 'ride', data: calculated }], history)
+    );
+
+    expect(december.totalAssigned).toBe(0);
+    expect(december.totalCompleted).toBe(0);
+    expect(december.days).toHaveLength(0);
+  });
+});
