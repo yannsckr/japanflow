@@ -3,6 +3,14 @@
     "default": "japanflow-9b196",
     "enterprise": "japanflow-erp"
   },
-  "targets": {},
+  "targets": {
+    "japanflow-erp": {
+      "hosting": {
+        "mobile": [
+          "japanflow-mobile"
+        ]
+      }
+    }
+  },
   "etags": {}
 }

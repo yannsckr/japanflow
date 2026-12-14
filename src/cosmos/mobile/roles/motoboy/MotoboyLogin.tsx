@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { mobileWebHomePath } from '@/lib/mobileWebHosting';
 import { LockKeyhole, UserRound } from 'lucide-react';
 import { useApp } from '@/contexts/AppContext';
 import { getClientPublicIp, isIpAllowed } from '@/lib/networkGuard';
@@ -43,7 +44,7 @@ export default function MotoboyLogin({ web = false }: { web?: boolean }) {
           return;
         }
       }
-      navigate(web ? '/mobile' : '/motoboy', { replace: true });
+      navigate(web ? mobileWebHomePath : '/motoboy', { replace: true });
     } catch (reason) {
       console.warn('Falha no login mobile:', reason);
       setError('Não foi possível entrar. Confira suas credenciais.');

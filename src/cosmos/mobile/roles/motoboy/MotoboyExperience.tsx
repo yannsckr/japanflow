@@ -8,6 +8,7 @@ import { Camera as NativeCamera, CameraResultType, CameraSource } from '@capacit
 import { enableCosmosPush, disableCosmosPush } from './cosmosPush';
 import { startLocationWatcher } from './nativeLocation';
 import { useNavigate } from 'react-router-dom';
+import { mobileWebHomePath } from '@/lib/mobileWebHosting';
 import {
   ArrowLeft,
   ArrowRight,
@@ -1298,7 +1299,7 @@ export default function MotoboyExperience({
                   localStorage.removeItem(`japanflow:push-enabled:${currentUser.id}`);
                 }
                 await logout();
-                navigate(web ? '/mobile' : '/login', { replace: true });
+                navigate(web ? mobileWebHomePath : '/login', { replace: true });
               }}
             >
               <LogOut size={17} /> Sair da conta
@@ -1432,7 +1433,7 @@ export default function MotoboyExperience({
               <button
                 onClick={async () => {
                   await logout();
-                  navigate(web ? '/mobile' : '/login', { replace: true });
+                  navigate(web ? mobileWebHomePath : '/login', { replace: true });
                 }}
                 aria-label="Sair"
               >

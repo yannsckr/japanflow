@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/write-version.mjs",
+    "build:mobile": "cross-env VITE_JAPANFLOW_MOBILE_HOSTING=true npm run build",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "lint:check": "eslint .",

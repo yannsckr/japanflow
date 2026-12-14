@@ -5,6 +5,7 @@ import { Toaster as Sonner } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { isMobileHosting } from '@/lib/mobileWebHosting';
 import NotFoundPage from './pages/NotFoundPage';
 import { AppProvider } from '@/contexts/AppContext';
 import AppLayout from '@/components/AppLayout';
@@ -51,39 +52,48 @@ const App = () => (
         <AppProvider>
           <Suspense fallback={<SectionLoading />}>
             <Routes>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/mobile" element={<MobileWebPage />} />
-              <Route element={<AppLayout />}>
-                <Route path="/admin" element={<AdminPage />} />
-                <Route path="/admin/monitor" element={<AdminMonitorPage />} />
-                <Route path="/admin/employee/:employeeId" element={<EmployeeBoardPage />} />
-                <Route path="/board" element={<EmployeeBoardPage />} />
-                <Route path="/chat" element={<ChatPage />} />
-                <Route path="/referencias" element={<ReferencesPage />} />
-                <Route path="/corporate" element={<CorporateToolsPage />} />
-                <Route path="/departmental" element={<DepartmentalPage />} />
-                <Route path="/departmental/motoboys/mapa" element={<MotoboyTrackingPage />} />
-                <Route path="/financial" element={<FinancialPage />} />
-                <Route path="/corridas" element={<CorridasPage />} />
-                <Route path="/time-reports" element={<TimeReportsPage />} />
-                <Route path="/tracking" element={<TaskTrackingPage />} />
-                <Route path="/awards" element={<AwardsPage />} />
-                <Route path="/pedido-compras" element={<PedidoComprasPage />} />
-                <Route path="/encomendas-balcao" element={<CounterOrdersPage />} />
-                <Route path="/inventario" element={<InventoryPage />} />
-                <Route path="/profile" element={<ProfilePage />} />
-                <Route path="/admin/backfill-images" element={<AdminBackfillImagesPage />} />
-                <Route path="/documentos" element={<SharedDocsPage />} />
-                <Route path="/politicas-internas" element={<InternalPoliciesPage />} />
-                <Route path="/historico-conversas" element={<ChatHistoryPage />} />
-                <Route path="/gas" element={<GASPage />} />
-                <Route path="/sentinel" element={<SentinelPage />} />
-                <Route path="/backlog" element={<BacklogPage />} />
-                <Route path="/ti/japanflow-releases" element={<JapanFlowReleasesPage />} />
-                <Route path="/ti/cosmos-releases" element={<JapanFlowReleasesPage />} />
-              </Route>
-              <Route path="/" element={<Navigate to="/login" replace />} />
-              <Route path="*" element={<NotFound />} />
+              {isMobileHosting ? (
+                <>
+                  <Route path="/" element={<MobileWebPage />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </>
+              ) : (
+                <>
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/mobile" element={<MobileWebPage />} />
+                  <Route element={<AppLayout />}>
+                    <Route path="/admin" element={<AdminPage />} />
+                    <Route path="/admin/monitor" element={<AdminMonitorPage />} />
+                    <Route path="/admin/employee/:employeeId" element={<EmployeeBoardPage />} />
+                    <Route path="/board" element={<EmployeeBoardPage />} />
+                    <Route path="/chat" element={<ChatPage />} />
+                    <Route path="/referencias" element={<ReferencesPage />} />
+                    <Route path="/corporate" element={<CorporateToolsPage />} />
+                    <Route path="/departmental" element={<DepartmentalPage />} />
+                    <Route path="/departmental/motoboys/mapa" element={<MotoboyTrackingPage />} />
+                    <Route path="/financial" element={<FinancialPage />} />
+                    <Route path="/corridas" element={<CorridasPage />} />
+                    <Route path="/time-reports" element={<TimeReportsPage />} />
+                    <Route path="/tracking" element={<TaskTrackingPage />} />
+                    <Route path="/awards" element={<AwardsPage />} />
+                    <Route path="/pedido-compras" element={<PedidoComprasPage />} />
+                    <Route path="/encomendas-balcao" element={<CounterOrdersPage />} />
+                    <Route path="/inventario" element={<InventoryPage />} />
+                    <Route path="/profile" element={<ProfilePage />} />
+                    <Route path="/admin/backfill-images" element={<AdminBackfillImagesPage />} />
+                    <Route path="/documentos" element={<SharedDocsPage />} />
+                    <Route path="/politicas-internas" element={<InternalPoliciesPage />} />
+                    <Route path="/historico-conversas" element={<ChatHistoryPage />} />
+                    <Route path="/gas" element={<GASPage />} />
+                    <Route path="/sentinel" element={<SentinelPage />} />
+                    <Route path="/backlog" element={<BacklogPage />} />
+                    <Route path="/ti/japanflow-releases" element={<JapanFlowReleasesPage />} />
+                    <Route path="/ti/cosmos-releases" element={<JapanFlowReleasesPage />} />
+                  </Route>
+                  <Route path="/" element={<Navigate to="/login" replace />} />
+                  <Route path="*" element={<NotFound />} />
+                </>
+              )}
             </Routes>
           </Suspense>
         </AppProvider>
