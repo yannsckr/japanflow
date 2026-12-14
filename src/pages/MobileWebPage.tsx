@@ -8,6 +8,7 @@ import { isMobileWebUser } from '@/cosmos/mobile/roles/motoboy/mobileWebAccess';
 import MotoboyLogin from '@/cosmos/mobile/roles/motoboy/MotoboyLogin';
 import { LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
 import './mobile-web-feedback.css';
+import AdminPopupAlert from '@/components/AdminPopupAlert';
 
 const Experience = lazy(() => import('@/cosmos/mobile/roles/motoboy/MotoboyExperience'));
 type Phase = 'checking' | 'identity' | 'authorization' | 'network' | 'loading';
@@ -174,6 +175,7 @@ export default function MobileWebPage() {
   return (
     <Suspense fallback={<MobileFeedback phase="loading" />}>
       <Experience web />
+      <AdminPopupAlert key={userId} allOnly />
     </Suspense>
   );
 }

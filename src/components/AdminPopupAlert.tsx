@@ -1,16 +1,19 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { popupAckId, selectUnreadPopups } from '@/lib/adminPopupAudience';
 
 import { useApp } from '@/contexts/AppContext';
 import { db } from '@/lib/firebase';
 
 import {
-  addDoc,
   collection,
-  getDocs,
+  doc,
+  getDocFromServer,
+  setDoc,
+  serverTimestamp,
   onSnapshot,
-  orderBy,
   query,
-  Timestamp,
+  type Timestamp,
   where,
 } from 'firebase/firestore';
 
@@ -75,141 +78,154 @@ const normalizePopupContent = (value: string) => {
   return parsed.body.textContent?.trim() || '';
 };
 
-const userMatchesPopup = (popup: AdminPopupRow, userId: string, userSectors: string[]) => {
-  if (popup.target_mode === 'all') return true;
-
-  if (popup.target_mode === 'sector') {
-    return (popup.target_sectors || []).some((sector) => userSectors.includes(sector));
-  }
-
-  if (popup.target_mode === 'users') {
-    return (popup.target_users || []).includes(userId);
-  }
-
-  return false;
-};
-
-export default function AdminPopupAlert() {
-  const { currentUser } = useApp();
-  const [queue, setQueue] = useState<AdminPopupRow[]>([]);
-
-  const fetchUnseen = useCallback(async () => {
-    if (!currentUser) return;
-
-    const popupsQuery = query(collection(db, 'admin_popups'), orderBy('created_at', 'asc'));
-
-    const acksQuery = query(
-      collection(db, 'admin_popup_acks'),
-      where('user_id', '==', currentUser.id)
-    );
-
-    const [popupsSnapshot, acksSnapshot] = await Promise.all([
-      getDocs(popupsQuery),
-      getDocs(acksQuery),
-    ]);
-
-    const acked = new Set<string>();
-
-    acksSnapshot.forEach((ackDoc) => {
-      const data = ackDoc.data();
-
-      if (data.popup_id) {
-        acked.add(String(data.popup_id));
-      }
-    });
-
-    const sectors = (currentUser.sectors || []) as string[];
-    const unseen: AdminPopupRow[] = [];
-
-    popupsSnapshot.forEach((popupDoc) => {
-      const data = popupDoc.data() as AdminPopupFirestore;
-
-      const popup: AdminPopupRow = {
-        id: popupDoc.id,
-        title: data.title,
-        content: data.content,
-        created_by: data.created_by,
-        target_mode: data.target_mode,
-        target_sectors: data.target_sectors || [],
-        target_users: data.target_users || [],
-        attachments: data.attachments || [],
-        created_at: data.created_at?.toDate
-          ? data.created_at.toDate().toISOString()
-          : new Date().toISOString(),
-      };
-
-      if (!acked.has(popup.id) && userMatchesPopup(popup, currentUser.id, sectors)) {
-        unseen.push(popup);
-      }
-    });
-
-    setQueue(unseen);
-  }, [currentUser]);
+export default function AdminPopupAlert({ allOnly = false }: { allOnly?: boolean }) {
+  const { authenticatedUser } = useApp();
+  // A confirmacao pertence sempre a identidade autenticada, nunca ao perfil visualizado.
+  const userId = authenticatedUser?.active !== false ? authenticatedUser?.id : undefined;
+  const sectorsKey = JSON.stringify(authenticatedUser?.sectors || []);
+  const owner = userId ? JSON.stringify([userId, sectorsKey, allOnly]) : '';
+  const [state, setState] = useState<{ owner: string; items: AdminPopupRow[] }>({
+    owner: '',
+    items: [],
+  });
+  const [pending, setPending] = useState<string | null>(null);
+  const lock = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!currentUser) return;
-
-    void fetchUnseen();
-
-    const popupsQuery = query(collection(db, 'admin_popups'), orderBy('created_at', 'asc'));
-
-    let initialized = false;
-
-    const unsubscribe = onSnapshot(popupsQuery, (snapshot) => {
-      if (!initialized) {
-        initialized = true;
-        return;
-      }
-
-      snapshot.docChanges().forEach((change) => {
-        if (change.type !== 'added') return;
-
-        const data = change.doc.data() as AdminPopupFirestore;
-
-        const popup: AdminPopupRow = {
-          id: change.doc.id,
-          title: data.title,
-          content: data.content,
-          created_by: data.created_by,
-          target_mode: data.target_mode,
-          target_sectors: data.target_sectors || [],
-          target_users: data.target_users || [],
-          attachments: data.attachments || [],
-          created_at: data.created_at?.toDate
-            ? data.created_at.toDate().toISOString()
-            : new Date().toISOString(),
-        };
-
-        const sectors = (currentUser.sectors || []) as string[];
-
-        if (!userMatchesPopup(popup, currentUser.id, sectors)) {
-          return;
-        }
-
-        setQueue((prev) =>
-          prev.some((existing) => existing.id === popup.id) ? prev : [...prev, popup]
+    if (!userId || !owner) return;
+    const sectors = [...new Set(JSON.parse(sectorsKey) as string[])];
+    const base = collection(db, 'admin_popups');
+    const queries = [query(base, where('target_mode', '==', 'all'))];
+    if (!allOnly) {
+      for (const sector of sectors) {
+        queries.push(
+          query(
+            base,
+            where('target_mode', '==', 'sector'),
+            where('target_sectors', 'array-contains', sector)
+          )
         );
+      }
+      queries.push(
+        query(
+          base,
+          where('target_mode', '==', 'users'),
+          where('target_users', 'array-contains', userId)
+        )
+      );
+    }
+    let disposed = false;
+    let failed = false;
+    setState({ owner, items: [] });
+    const sources = new Map<number, AdminPopupRow[]>();
+    let acked: Set<string> | undefined;
+    const publish = () => {
+      if (disposed || failed || sources.size !== queries.length || !acked) return;
+      const merged = new Map<string, AdminPopupRow>();
+      for (const items of sources.values()) for (const item of items) merged.set(item.id, item);
+      setState({
+        owner,
+        items: selectUnreadPopups([...merged.values()], acked, userId, sectors, allOnly),
       });
-    });
+    };
+    const fail = (error: unknown) => {
+      if (!disposed) {
+        failed = true;
+        console.warn('[JapanFlow] comunicados administrativos:', error);
+        setState({ owner, items: [] });
+      }
+    };
+    const subscriptions = queries.map((popupQuery, index) =>
+      onSnapshot(
+        popupQuery,
+        { includeMetadataChanges: true },
+        (snapshot) => {
+          if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
+          sources.set(
+            index,
+            snapshot.docs.map((item) => {
+              const data = item.data() as AdminPopupFirestore;
+              return {
+                id: item.id,
+                title: data.title,
+                content: data.content,
+                created_by: data.created_by,
+                target_mode: data.target_mode,
+                target_sectors: data.target_sectors || [],
+                target_users: data.target_users || [],
+                attachments: data.attachments || [],
+                created_at: data.created_at?.toDate ? data.created_at.toDate().toISOString() : '',
+              };
+            })
+          );
+          publish();
+        },
+        fail
+      )
+    );
+    const unsubscribeAcks = onSnapshot(
+      query(collection(db, 'admin_popup_acks'), where('user_id', '==', userId)),
+      { includeMetadataChanges: true },
+      (snapshot) => {
+        if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
+        acked = new Set(
+          snapshot.docs.map((item) => String(item.data().popup_id || '')).filter(Boolean)
+        );
+        publish();
+      },
+      fail
+    );
+    return () => {
+      disposed = true;
+      for (const unsubscribe of subscriptions) unsubscribe();
+      unsubscribeAcks();
+    };
+  }, [owner, userId, sectorsKey, allOnly]);
 
-    return () => unsubscribe();
-  }, [currentUser, fetchUnseen]);
-
+  const queue = owner && state.owner === owner ? state.items : [];
   const current = queue[0] || null;
+  const handleClose = async () => {
+    if (!current || !userId || lock.current) return;
+    const key = popupAckId(userId, current.id);
+    lock.current = key;
+    setPending(key);
+    try {
+      const ref = doc(db, 'admin_popup_acks', key);
+      try {
+        const now = serverTimestamp();
+        await setDoc(ref, {
+          popup_id: current.id,
+          user_id: userId,
+          created_at: now,
+          acknowledged_at: now,
+        });
+      } catch (error) {
+        // Se outro dispositivo confirmou primeiro, a regra bloqueia a segunda escrita.
+        // Somente aceite sucesso se o servidor confirmar o mesmo registro.
+        const existing = await getDocFromServer(ref);
+        if (
+          !existing.exists() ||
+          existing.data().user_id !== userId ||
+          existing.data().popup_id !== current.id
+        )
+          throw error;
+      }
+      setState((prev) =>
+        prev.owner === owner
+          ? { ...prev, items: prev.items.filter((item) => item.id !== current.id) }
+          : prev
+      );
+    } catch (error) {
+      console.warn('[JapanFlow] confirmar leitura:', error);
+      toast.error('Não foi possível confirmar a leitura. Verifique a conexão e tente novamente.');
+    } finally {
+      lock.current = null;
+      setPending(null);
+    }
+  };
 
-  const handleClose = useCallback(async () => {
-    if (!current || !currentUser) return;
-
-    await addDoc(collection(db, 'admin_popup_acks'), {
-      popup_id: current.id,
-      user_id: currentUser.id,
-      created_at: Timestamp.now(),
-    });
-
-    setQueue((prev) => prev.slice(1));
-  }, [current, currentUser]);
-
-  if (!current || !currentUser) return null;
+  if (!current || !userId) return null;
+  const busy = pending !== null;
 
   return (
     <Dialog
@@ -219,7 +235,12 @@ export default function AdminPopupAlert() {
       }}
     >
       <DialogContent
-        className="max-w-2xl border-2 border-primary/40 [&>button]:hidden"
+        className={
+          allOnly
+            ? 'z-[2101] max-w-md gap-3 border-primary/30 p-4 [&>button]:hidden'
+            : 'max-w-2xl border-2 border-primary/40 [&>button]:hidden'
+        }
+        overlayClassName={allOnly ? 'z-[2100] bg-black/50 backdrop-blur-sm' : undefined}
         onPointerDownOutside={(event) => event.preventDefault()}
         onEscapeKeyDown={(event) => event.preventDefault()}
         onInteractOutside={(event) => event.preventDefault()}
@@ -238,7 +259,7 @@ export default function AdminPopupAlert() {
         </DialogHeader>
 
         <div className="space-y-3">
-          <div className="max-h-[60vh] overflow-y-auto rounded-xl border border-border bg-card p-4">
+          <div className="max-h-[50dvh] overflow-y-auto rounded-xl border border-border bg-card p-4">
             <h4 className="mb-2 text-base font-semibold">{current.title}</h4>
 
             <p className="whitespace-pre-line break-words text-sm leading-relaxed text-foreground/90">
@@ -259,7 +280,7 @@ export default function AdminPopupAlert() {
                       <img
                         src={attachment.url}
                         alt={attachment.name}
-                        className="max-h-80 w-auto rounded-lg border border-border"
+                        className="max-h-80 max-w-full w-auto rounded-lg border border-border"
                       />
                     </a>
                   ) : (
@@ -280,7 +301,9 @@ export default function AdminPopupAlert() {
             )}
 
             <p className="mt-3 text-[10px] text-muted-foreground">
-              {new Date(current.created_at).toLocaleString('pt-BR')}
+              {current.created_at
+                ? new Date(current.created_at).toLocaleString('pt-BR')
+                : 'Data não informada'}
             </p>
           </div>
 
@@ -290,9 +313,9 @@ export default function AdminPopupAlert() {
         </div>
 
         <DialogFooter>
-          <Button onClick={handleClose} className="w-full gap-2">
+          <Button onClick={() => void handleClose()} disabled={busy} className="w-full gap-2">
             <span className="text-lg">👍</span>
-            Curtir e Fechar
+            {busy ? 'Confirmando…' : 'Curtir e Fechar'}
           </Button>
         </DialogFooter>
       </DialogContent>

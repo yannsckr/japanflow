@@ -44,7 +44,7 @@ interface PopupRow {
 }
 
 export default function AdminPopupComposer() {
-  const { currentUser, users } = useApp();
+  const { authenticatedUser, users } = useApp();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
@@ -101,9 +101,9 @@ export default function AdminPopupComposer() {
             return {
               popup_id: data.popup_id || '',
               user_id: data.user_id || '',
-              acknowledged_at: data.acknowledged_at?.toDate
-                ? data.acknowledged_at.toDate().toISOString()
-                : data.acknowledged_at || '',
+              acknowledged_at: (data.acknowledged_at || data.created_at)?.toDate
+                ? (data.acknowledged_at || data.created_at).toDate().toISOString()
+                : data.acknowledged_at || data.created_at || '',
             };
           })
         );
@@ -173,7 +173,7 @@ export default function AdminPopupComposer() {
   };
 
   const handleSend = async () => {
-    if (!currentUser) return;
+    if (!authenticatedUser) return;
     if (!title.trim() || !content.trim()) {
       toast.error('Preencha título e mensagem');
       return;
@@ -191,7 +191,7 @@ export default function AdminPopupComposer() {
       await addDoc(collection(db, 'admin_popups'), {
         title: title.trim(),
         content: content.trim(),
-        created_by: currentUser.id,
+        created_by: authenticatedUser.id,
         target_mode: mode,
         target_sectors: mode === 'sector' ? selectedSectors : [],
         target_users: mode === 'users' ? selectedUsers : [],
@@ -212,13 +212,13 @@ export default function AdminPopupComposer() {
   };
 
   const handleDelete = async (id: string) => {
+    await deleteDoc(doc(db, 'admin_popups', id));
     const acksSnapshot = await getDocs(
       query(collection(db, 'admin_popup_acks'), where('popup_id', '==', id))
     );
     await Promise.all(
       acksSnapshot.docs.map((ackDoc) => deleteDoc(doc(db, 'admin_popup_acks', ackDoc.id)))
     );
-    await deleteDoc(doc(db, 'admin_popups', id));
     toast.success('Pop-up removido');
   };
 

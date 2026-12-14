@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { db } from '@/lib/firebase';
+import CounterOrdersGrid from '@/components/CounterOrdersGrid';
+import { changeCounterOrderStatus, confirmCounterOrderReceipt } from '@/lib/counterOrderReceipt';
 import {
   addDoc,
   collection,
@@ -9,7 +11,6 @@ import {
   orderBy,
   query,
   Timestamp,
-  updateDoc,
 } from 'firebase/firestore';
 import { useApp } from '@/contexts/AppContext';
 import { Button } from '@/components/ui/button';
@@ -18,13 +19,6 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   Dialog,
   DialogContent,
@@ -36,8 +30,7 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
 import ConfirmActionDialog from '@/components/ConfirmActionDialog';
-import { ShoppingBag, ExternalLink, Trash2, Check, History, Clock } from 'lucide-react';
-import { arrivalLabel } from '@/lib/counterOrderDeadline';
+import { ShoppingBag, History } from 'lucide-react';
 
 interface StatusEvent {
   status: string;
@@ -99,11 +92,12 @@ const STATUS_COLOR: Record<string, string> = {
 const fmtDT = (iso: string) => new Date(iso).toLocaleString('pt-BR');
 
 export default function CounterOrdersPage() {
-  const { currentUser } = useApp();
+  const { currentUser, authenticatedUser } = useApp();
   const [orders, setOrders] = useState<CounterOrder[]>([]);
   const [form, setForm] = useState({ ...empty });
   const [loading, setLoading] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [newOrderOpen, setNewOrderOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState<{
     title: string;
     description: string;
@@ -151,6 +145,10 @@ export default function CounterOrdersPage() {
   const set = (k: keyof typeof empty, v: any) => setForm((f) => ({ ...f, [k]: v }));
 
   const submit = async () => {
+    if (!authenticatedUser || currentUser?.id !== authenticatedUser.id) {
+      toast.error('Use sua própria conta para registrar encomendas.');
+      return;
+    }
     if (!form.item_name.trim()) {
       toast.error('Informe o nome do item');
       return;
@@ -196,30 +194,29 @@ export default function CounterOrdersPage() {
     setLoading(false);
     toast.success('Encomenda registrada');
     setForm({ ...empty });
+    setNewOrderOpen(false);
   };
 
   const updateStatus = async (id: string, status: string) => {
-    const cur = orders.find((o) => o.id === id);
-    const history: StatusEvent[] = Array.isArray(cur?.status_history)
-      ? [...cur!.status_history!]
-      : [];
-    const nowIso = new Date().toISOString();
-    history.push({
-      status,
-      at: nowIso,
-      by_id: currentUser?.id || null,
-      by_name: currentUser?.name || null,
-    });
-    const patch: any = { status, status_history: history };
-    if (status === 'ordered' && !cur?.ordered_at) patch.ordered_at = nowIso;
+    if (!authenticatedUser || currentUser?.id !== authenticatedUser.id) {
+      toast.error('Use sua própria conta para alterar encomendas.');
+      return;
+    }
+    if (orders.find((order) => order.id === id)?.status === status) return;
     try {
-      await updateDoc(doc(db, 'counter_orders', id), {
-        ...patch,
-        updated_at: Timestamp.now(),
-      });
+      if (status === 'received') {
+        const result = await confirmCounterOrderReceipt(id);
+        toast.success(
+          result.alreadyReceived
+            ? 'Encomenda já recebida.'
+            : 'Recebimento confirmado. Solicitante notificado.'
+        );
+      } else {
+        await changeCounterOrderStatus(id, status, authenticatedUser);
+      }
     } catch (error) {
       console.error(error);
-      toast.error('Erro ao atualizar');
+      toast.error(error instanceof Error ? error.message : 'Erro ao atualizar encomenda.');
     }
   };
 
@@ -232,9 +229,6 @@ export default function CounterOrdersPage() {
       toast.error('Erro ao excluir');
     }
   };
-
-  const fmt = (n: number | null) =>
-    n == null ? '-' : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
   const openOrders = orders.filter((o) => o.status !== 'canceled' && o.status !== 'completed');
   const archivedOrders = orders.filter((o) => o.status === 'canceled' || o.status === 'completed');
@@ -315,255 +309,128 @@ export default function CounterOrdersPage() {
         </div>
       </section>
 
-      {/* LISTAGEM (em cima para fácil visualização dos compradores) */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
-              Fila operacional
-            </p>
-            <h2 className="mt-1 text-lg font-semibold">
-              Encomendas em aberto ({openOrders.length})
-            </h2>
-          </div>
-        </div>
-        {openOrders.length === 0 ? (
-          <Card className="rounded-2xl border-dashed border-border/70 p-8 text-center text-sm text-muted-foreground shadow-card">
-            Nenhuma encomenda em aberto.
-          </Card>
-        ) : (
-          <div className="grid gap-3">
-            {openOrders.map((o) => (
-              <Card key={o.id} className="rounded-2xl border-border/70 p-4 shadow-card">
-                <div className="flex items-start justify-between gap-3 flex-wrap">
-                  <div className="flex-1 min-w-[240px]">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-semibold text-base">{o.item_name}</h3>
-                      <Badge variant="outline" className={STATUS_COLOR[o.status] || ''}>
-                        {STATUS_LABEL[o.status] || o.status}
-                      </Badge>
-                      {o.code && (
-                        <span className="text-xs text-muted-foreground">Cód: {o.code}</span>
-                      )}
-                      {o.brand && (
-                        <span className="text-xs text-muted-foreground">• {o.brand}</span>
-                      )}
-                    </div>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-1 mt-2 text-xs">
-                      <div>
-                        <span className="text-muted-foreground">Qtd:</span> {o.quantity}
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">Fornecedor:</span>{' '}
-                        {o.supplier || '-'}
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">Prazo:</span> {o.deadline || '-'}
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">Aplicação:</span>{' '}
-                        {o.application || '-'}
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">V. Compra:</span>{' '}
-                        {fmt(o.purchase_value)}
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">V. Venda:</span> {fmt(o.sold_value)}
-                      </div>
-                      <div className="col-span-2">
-                        <span className="text-muted-foreground">Solicitante:</span>{' '}
-                        {o.created_by_name || '-'}
-                      </div>
-                      <div className="col-span-2 md:col-span-4">
-                        <span className="text-muted-foreground">Solicitado em:</span>{' '}
-                        {fmtDT(o.created_at)}
-                        {o.ordered_at && (
-                          <>
-                            {' '}
-                            • <span className="text-muted-foreground">Pedido em:</span>{' '}
-                            {fmtDT(o.ordered_at)}
-                          </>
-                        )}
-                      </div>
-                      {(() => {
-                        const arr = arrivalLabel(o.ordered_at, o.deadline);
-                        if (!arr && !o.deadline) return null;
-                        return (
-                          <div className="col-span-2 md:col-span-4 flex items-center gap-1 text-success">
-                            <Clock className="w-3 h-3" />
-                            <span className="text-muted-foreground">Previsão de chegada:</span>{' '}
-                            {arr ? arr : 'aguardando pedido'}
-                          </div>
-                        );
-                      })()}
-                      {o.client_id && (
-                        <div className="col-span-2">
-                          <span className="text-muted-foreground">ID Cliente:</span> {o.client_id}
-                        </div>
-                      )}
-                    </div>
-                    {Array.isArray(o.status_history) && o.status_history.length > 1 && (
-                      <div className="mt-2 text-[11px] text-muted-foreground space-y-0.5">
-                        {o.status_history.map((h, i) => (
-                          <div key={i}>
-                            • {STATUS_LABEL[h.status] || h.status} em {fmtDT(h.at)}
-                            {h.by_name ? ` por ${h.by_name}` : ''}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {o.link && (
-                      <a
-                        href={o.link}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-info hover:underline mt-2"
-                      >
-                        <ExternalLink className="w-3 h-3" /> Link
-                      </a>
-                    )}
-                  </div>
-                  <div className="flex flex-col gap-2 min-w-[160px]">
-                    <Select value={o.status} onValueChange={(v) => updateStatus(o.id, v)}>
-                      <SelectTrigger className="h-8 text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.entries(STATUS_LABEL).map(([k, v]) => (
-                          <SelectItem key={k} value={k}>
-                            {v}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <div className="flex gap-1">
-                      {o.status !== 'received' && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 px-2 text-xs flex-1"
-                          onClick={() => updateStatus(o.id, 'received')}
-                        >
-                          <Check className="w-3 h-3 mr-1" /> Recebido
-                        </Button>
-                      )}
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 px-2"
-                        onClick={() =>
-                          setConfirmAction({
-                            title: 'Excluir encomenda',
-                            description: `A encomenda "${o.item_name}" será removida definitivamente.`,
-                            confirmLabel: 'Excluir',
-                            destructive: true,
-                            action: () => remove(o.id),
-                          })
-                        }
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </Card>
-            ))}
-          </div>
-        )}
-      </section>
+      <CounterOrdersGrid
+        orders={openOrders}
+        userId={authenticatedUser?.id}
+        onStatus={updateStatus}
+        onDelete={(id) =>
+          setConfirmAction({
+            title: 'Excluir encomenda',
+            description: 'Esta encomenda será removida definitivamente do JapanFlow.',
+            confirmLabel: 'Excluir',
+            destructive: true,
+            action: () => remove(id),
+          })
+        }
+        onNew={() => setNewOrderOpen(true)}
+      />
 
       {/* FORMULÁRIO */}
-      <Card className="rounded-2xl border-border/70 p-4 shadow-card md:p-6">
-        <div className="mb-4">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
-            Novo registro
-          </p>
-          <h2 className="mt-1 text-lg font-semibold">Nova Encomenda</h2>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div className="md:col-span-2">
-            <Label>Nome do Item *</Label>
-            <Input value={form.item_name} onChange={(e) => set('item_name', e.target.value)} />
-          </div>
-          <div>
-            <Label>Código</Label>
-            <Input value={form.code} onChange={(e) => set('code', e.target.value)} />
-          </div>
-          <div>
-            <Label>Marca</Label>
-            <Input value={form.brand} onChange={(e) => set('brand', e.target.value)} />
-          </div>
-          <div className="md:col-span-2">
-            <Label>Aplicação</Label>
-            <Textarea
-              rows={2}
-              value={form.application}
-              onChange={(e) => set('application', e.target.value)}
-            />
-          </div>
-          <div>
-            <Label>Quantidade</Label>
-            <Input
-              type="number"
-              min={1}
-              value={form.quantity}
-              onChange={(e) => set('quantity', e.target.value)}
-            />
-          </div>
-          <div>
-            <Label>Fornecedor</Label>
-            <Input value={form.supplier} onChange={(e) => set('supplier', e.target.value)} />
-          </div>
-          <div>
-            <Label>Valor de Compra (R$)</Label>
-            <Input
-              type="number"
-              step="0.01"
-              value={form.purchase_value}
-              onChange={(e) => set('purchase_value', e.target.value)}
-            />
-          </div>
-          <div>
-            <Label>Valor Vendido (R$)</Label>
-            <Input
-              type="number"
-              step="0.01"
-              value={form.sold_value}
-              onChange={(e) => set('sold_value', e.target.value)}
-            />
-          </div>
-          <div>
-            <Label>Prazo</Label>
-            <Input
-              placeholder="Ex: 5 dias úteis ou 3 horas"
-              value={form.deadline}
-              onChange={(e) => set('deadline', e.target.value)}
-            />
-          </div>
-          <div>
-            <Label>Link</Label>
-            <Input
-              placeholder="https://..."
-              value={form.link}
-              onChange={(e) => set('link', e.target.value)}
-            />
-          </div>
-          <div>
-            <Label>ID Cliente</Label>
-            <Input
-              placeholder="Ex: CLI-00123"
-              value={form.client_id}
-              onChange={(e) => set('client_id', e.target.value)}
-            />
-          </div>
-        </div>
-        <div className="flex justify-end mt-4">
-          <Button onClick={submit} disabled={loading}>
-            {loading ? 'Salvando...' : 'Registrar Encomenda'}
-          </Button>
-        </div>
-      </Card>
+      <Dialog
+        open={newOrderOpen}
+        onOpenChange={(open) => {
+          if (!loading) setNewOrderOpen(open);
+        }}
+      >
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Registrar encomenda</DialogTitle>
+            <DialogDescription>
+              Preencha os dados da encomenda. O registro será enviado para a fila operacional.
+            </DialogDescription>
+          </DialogHeader>
+          <Card className="border-0 p-0 shadow-none">
+            <div className="mb-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+                Novo registro
+              </p>
+              <h2 className="mt-1 text-lg font-semibold">Nova Encomenda</h2>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="md:col-span-2">
+                <Label>Nome do Item *</Label>
+                <Input value={form.item_name} onChange={(e) => set('item_name', e.target.value)} />
+              </div>
+              <div>
+                <Label>Código</Label>
+                <Input value={form.code} onChange={(e) => set('code', e.target.value)} />
+              </div>
+              <div>
+                <Label>Marca</Label>
+                <Input value={form.brand} onChange={(e) => set('brand', e.target.value)} />
+              </div>
+              <div className="md:col-span-2">
+                <Label>Aplicação</Label>
+                <Textarea
+                  rows={2}
+                  value={form.application}
+                  onChange={(e) => set('application', e.target.value)}
+                />
+              </div>
+              <div>
+                <Label>Quantidade</Label>
+                <Input
+                  type="number"
+                  min={1}
+                  value={form.quantity}
+                  onChange={(e) => set('quantity', e.target.value)}
+                />
+              </div>
+              <div>
+                <Label>Fornecedor</Label>
+                <Input value={form.supplier} onChange={(e) => set('supplier', e.target.value)} />
+              </div>
+              <div>
+                <Label>Valor de Compra (R$)</Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={form.purchase_value}
+                  onChange={(e) => set('purchase_value', e.target.value)}
+                />
+              </div>
+              <div>
+                <Label>Valor Vendido (R$)</Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={form.sold_value}
+                  onChange={(e) => set('sold_value', e.target.value)}
+                />
+              </div>
+              <div>
+                <Label>Prazo</Label>
+                <Input
+                  placeholder="Ex: 5 dias úteis ou 3 horas"
+                  value={form.deadline}
+                  onChange={(e) => set('deadline', e.target.value)}
+                />
+              </div>
+              <div>
+                <Label>Link</Label>
+                <Input
+                  placeholder="https://..."
+                  value={form.link}
+                  onChange={(e) => set('link', e.target.value)}
+                />
+              </div>
+              <div>
+                <Label>ID Cliente</Label>
+                <Input
+                  placeholder="Ex: CLI-00123"
+                  value={form.client_id}
+                  onChange={(e) => set('client_id', e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end mt-4">
+              <Button onClick={submit} disabled={loading}>
+                {loading ? 'Salvando...' : 'Registrar Encomenda'}
+              </Button>
+            </div>
+          </Card>
+        </DialogContent>
+      </Dialog>
 
       <ConfirmActionDialog
         open={!!confirmAction}

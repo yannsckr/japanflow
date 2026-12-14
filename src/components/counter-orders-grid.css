@@ -1,0 +1,342 @@
+/* Scoped JapanFlow counter-order liquid glass. No global theme overrides. */
+.jf-co-section {
+  container-type: inline-size;
+}
+.jf-co-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+@container (min-width: 490px) {
+  .jf-co-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (min-width: 780px) {
+  .jf-co-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (min-width: 1060px) {
+  .jf-co-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.jf-co-card {
+  --co-tint: #ffd0cb;
+  --co-accent: #a42b2a;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 10px;
+  padding: 13px;
+  border-radius: 16px;
+  color: hsl(var(--foreground));
+  background: hsl(var(--card));
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--co-tint) 65%, hsl(var(--card))) 0%,
+    color-mix(in srgb, var(--co-tint) 28%, hsl(var(--card))) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--co-tint) 50%, hsl(var(--border)));
+  box-shadow:
+    inset 0 1px 1px #ffffffa0,
+    0 5px 16px #22242a0e;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
+  animation: jf-co-enter 220ms ease both;
+}
+.jf-co-card[data-tone='aqua'] {
+  --co-tint: #b9e7e5;
+  --co-accent: #226d70;
+}
+.jf-co-card[data-tone='mint'] {
+  --co-tint: #c7f2df;
+  --co-accent: #216b51;
+}
+.jf-co-card[data-tone='coral'] {
+  --co-tint: #ffb6b0;
+  --co-accent: #a42b2a;
+}
+.jf-co-card::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 95% 0%, #ffffff90, transparent 50%);
+}
+.jf-co-card::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 75%;
+  height: 53%;
+  top: -32%;
+  right: -14%;
+  border-radius: 50%;
+  border: 1px solid #ffffff75;
+  background: linear-gradient(150deg, #ffffff45, transparent);
+  pointer-events: none;
+  transform: rotate(-15deg);
+}
+.jf-co-head {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  min-width: 0;
+  min-height: 48px;
+}
+.jf-co-head h3 {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.jf-co-head p {
+  font-size: 11px;
+  opacity: 0.82;
+  overflow-wrap: anywhere;
+}
+.jf-co-icon {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  flex: none;
+  color: var(--co-accent);
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--co-accent) 18%, transparent);
+  background: color-mix(in srgb, var(--co-tint) 65%, hsl(var(--card)));
+}
+.jf-co-status {
+  flex: none;
+  font-size: 10px;
+  font-weight: 650;
+  border-radius: 999px;
+  padding: 3px 6px;
+  border: 1px solid #b7791f65;
+  background: #fff0d9;
+  color: #8a450a;
+}
+.jf-co-status[data-status='ordered'] {
+  color: #254b92;
+  background: #e0ebff;
+  border-color: #739ae680;
+}
+.jf-co-status[data-status='received'] {
+  color: #12604b;
+  background: #d6f6e5;
+  border-color: #42a68580;
+}
+.jf-co-body {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+  align-content: start;
+  font-size: 12px;
+}
+.jf-co-info {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  min-width: 0;
+  line-height: 1.4;
+}
+.jf-co-info svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--co-accent);
+}
+.jf-co-info span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.jf-co-label {
+  opacity: 0.78;
+}
+.jf-co-late {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 650;
+  color: var(--co-accent);
+}
+.jf-co-links {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--co-accent);
+}
+.jf-co-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--co-accent) 18%, transparent);
+}
+.jf-co-select {
+  min-width: 0;
+  height: 34px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 9px;
+  background: hsl(var(--card) / 0.82);
+  color: hsl(var(--foreground));
+  padding: 0 7px;
+  font-size: 12px;
+}
+.jf-co-actions .jf-co-select {
+  flex: 1 1 75px;
+}
+.jf-co-actions button {
+  background: hsl(var(--card) / 0.6);
+}
+.jf-co-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.jf-co-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 115px), 1fr));
+  gap: 7px;
+}
+.jf-co-stat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-width: 0;
+  border: 1px solid hsl(var(--border));
+  border-radius: 11px;
+  padding: 9px;
+  background: hsl(var(--card) / 0.75);
+  font-size: 12px;
+  text-align: left;
+}
+.jf-co-stat b {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.jf-co-stat[data-active='true'] {
+  border-color: hsl(var(--primary) / 0.55);
+  color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.08);
+}
+:root.dark .jf-co-card,
+:root[data-theme='dark'] .jf-co-card {
+  --co-tint: #673b40;
+  --co-accent: #ffc2bd;
+  box-shadow:
+    inset 0 1px 1px #ffffff20,
+    0 5px 16px #00000030;
+}
+:root.dark .jf-co-card[data-tone='aqua'],
+:root[data-theme='dark'] .jf-co-card[data-tone='aqua'] {
+  --co-tint: #254d57;
+  --co-accent: #a6e4ed;
+}
+:root.dark .jf-co-card[data-tone='mint'],
+:root[data-theme='dark'] .jf-co-card[data-tone='mint'] {
+  --co-tint: #28584f;
+  --co-accent: #a8efda;
+}
+:root.dark .jf-co-card::before,
+:root.dark .jf-co-card::after,
+:root[data-theme='dark'] .jf-co-card::before,
+:root[data-theme='dark'] .jf-co-card::after {
+  opacity: 0.18;
+}
+:root.mono-light .jf-co-card,
+:root[data-theme='mono-light'] .jf-co-card {
+  --co-tint: #e0e0e0;
+  --co-accent: #404040;
+}
+:root.mono-dark .jf-co-card,
+:root[data-theme='mono-dark'] .jf-co-card {
+  --co-tint: #383838;
+  --co-accent: #e0e0e0;
+}
+:root.mono-dark .jf-co-card::before,
+:root.mono-dark .jf-co-card::after,
+:root[data-theme='mono-dark'] .jf-co-card::before,
+:root[data-theme='mono-dark'] .jf-co-card::after {
+  opacity: 0.1;
+}
+@supports (backdrop-filter: blur(8px)) {
+  .jf-co-toolbar {
+    backdrop-filter: blur(8px);
+  }
+}
+@media (hover: hover) {
+  .jf-co-card:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 1px 1px #ffffff80,
+      0 9px 24px #22242a18;
+  }
+}
+@keyframes jf-co-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jf-co-card {
+    animation: none;
+    transition: none;
+  }
+  .jf-co-card:hover {
+    transform: none;
+  }
+}
+
+/* JAPANFLOW FASE 2 - PALETA PASTEL V2 */
+/* Pendente: mel pastel. Atrasado: rose suave. Aqua e menta preservados. */
+.jf-co-card[data-tone='blush'] {
+  --co-tint: #fae8a9;
+  --co-accent: #805b12;
+}
+
+.jf-co-card[data-tone='coral'] {
+  --co-tint: #f5dfe1;
+  --co-accent: #92515b;
+}
+
+.jf-co-status[data-status='pending'] {
+  background: #fff0b5;
+  border-color: #d5ae4d;
+  color: #735300;
+  box-shadow: inset 0 1px 0 #ffffff80;
+}
+
+/* Mantem a leitura e a diferenciacao de status no tema escuro. */
+:root.dark .jf-co-card[data-tone='blush'],
+:root[data-theme='dark'] .jf-co-card[data-tone='blush'] {
+  --co-tint: #514321;
+  --co-accent: #f5d98d;
+}
+
+:root.dark .jf-co-card[data-tone='coral'],
+:root[data-theme='dark'] .jf-co-card[data-tone='coral'] {
+  --co-tint: #4b3339;
+  --co-accent: #efb9c1;
+}
+/* FIM JAPANFLOW FASE 2 - PALETA PASTEL V2 */

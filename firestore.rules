@@ -127,14 +127,92 @@ service cloud.firestore {
       allow delete: if isActive() && currentUserId() == userId;
     }
 
+    function canAccessCounterOrders() {
+      return isActive() && exists(currentUserPath())
+        && get(currentUserPath()).data.get('active', true) != false
+        && (isAdmin()
+          || get(currentUserPath()).data.get('sectors', []).hasAny(['compras', 'estoque', 'vendas'])
+          || get(currentUserPath()).data.get('username', '').lower().matches('^ *julio_* *$'));
+    }
+
+    // Receipt and notification are atomic server-side operations, never client writes.
+    match /counter_orders/{orderId} {
+      allow read: if canAccessCounterOrders();
+      allow create: if canAccessCounterOrders()
+        && request.resource.data.created_by_id == currentUserId()
+        && request.resource.data.status == 'pending'
+        && !request.resource.data.keys().hasAny(['received_at', 'received_by_id', 'received_by_name', 'receipt_notification_id']);
+      allow update: if canAccessCounterOrders()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'created_by_id', 'created_by_name', 'created_at', 'received_at', 'received_by_id',
+          'received_by_name', 'receipt_notification_id'
+        ])
+        && request.resource.data.status in ['pending', 'ordered', 'received', 'completed', 'canceled']
+        && (request.resource.data.status != 'received' || resource.data.status == 'received')
+        && (!(resource.data.status == 'received' || resource.data.get('received_at', null) != null)
+          || request.resource.data.status in ['received', 'completed', 'canceled']);
+      allow delete: if canAccessCounterOrders();
+    }
+
+    // Administrative announcements: explicit audience and immutable acknowledgements.
+    function popupActiveUser() {
+      return isActive() && exists(currentUserPath())
+        && get(currentUserPath()).data.get('active', true) != false;
+    }
+    function popupManager() {
+      return popupActiveUser() && isAdmin();
+    }
+    function popupRecipient(data) {
+      return popupActiveUser() && (
+        data.target_mode == 'all'
+        || (data.target_mode == 'users' && currentUserId() in data.target_users)
+        || (data.target_mode == 'sector' && data.target_sectors.hasAny(get(currentUserPath()).data.get('sectors', [])))
+      );
+    }
+    function validPopupAudience(data) {
+      return data.target_users is list && data.target_sectors is list
+        && ((data.target_mode == 'all' && data.target_users.size() == 0 && data.target_sectors.size() == 0)
+          || (data.target_mode == 'users' && data.target_users.size() > 0 && data.target_sectors.size() == 0)
+          || (data.target_mode == 'sector' && data.target_sectors.size() > 0 && data.target_users.size() == 0));
+    }
+    match /admin_popups/{popupId} {
+      allow read: if popupManager() || popupRecipient(resource.data);
+      allow create: if popupManager()
+        && request.resource.data.created_by == currentUserId()
+        && request.resource.data.title is string && request.resource.data.title.size() > 0
+        && request.resource.data.content is string && request.resource.data.content.size() > 0
+        && validPopupAudience(request.resource.data);
+      allow update: if popupManager() && validPopupAudience(request.resource.data)
+        && request.resource.data.created_by == resource.data.created_by;
+      allow delete: if popupManager();
+    }
+    match /admin_popup_acks/{ackId} {
+      allow read: if popupManager() || (popupActiveUser() && resource.data.user_id == currentUserId());
+      allow create: if popupActiveUser()
+        && request.resource.data.keys().hasOnly(['popup_id', 'user_id', 'created_at', 'acknowledged_at'])
+        && request.resource.data.keys().hasAll(['popup_id', 'user_id', 'created_at', 'acknowledged_at'])
+        && request.resource.data.user_id == currentUserId()
+        && request.resource.data.popup_id is string
+        && currentUserId().matches('^[A-Za-z0-9_.-]+$')
+        && request.resource.data.popup_id.matches('^[A-Za-z0-9_.-]+$')
+        && ackId == currentUserId() + ':' + request.resource.data.popup_id
+        && request.resource.data.created_at == request.time
+        && request.resource.data.acknowledged_at == request.time
+        && exists(/databases/$(database)/documents/admin_popups/$(request.resource.data.popup_id))
+        && popupRecipient(get(/databases/$(database)/documents/admin_popups/$(request.resource.data.popup_id)).data);
+      allow update: if false;
+      allow delete: if popupManager();
+    }
+
     match /system_notifications/{notificationId} {
       allow read: if isActive()
         && resource.data.recipient_user_id == currentUserId();
       allow update: if isActive()
         && resource.data.recipient_user_id == currentUserId()
-        && request.resource.data.diff(resource.data)
-          .affectedKeys()
-          .hasOnly(['read']);
+        && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+          || (resource.data.get('type', '') == 'counter_order_received'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['popup_acknowledged'])
+            && request.resource.data.popup_acknowledged == true));
       allow create, delete: if false;
     }
 
@@ -1109,6 +1187,9 @@ service cloud.firestore {
         && collection != 'group_messages'
         && collection != 'chat_read_status'
         && collection != 'freight_destinations'
+        && collection != 'counter_orders'
+        && collection != 'admin_popups'
+        && collection != 'admin_popup_acks'
         && collection != 'system_notifications'
         && collection != 'system_usage_daily'
         && collection != 'system_runtime'

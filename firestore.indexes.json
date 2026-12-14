@@ -181,6 +181,34 @@
           "order": "DESCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "admin_popups",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "target_mode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "target_sectors",
+          "arrayConfig": "CONTAINS"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "admin_popups",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "target_mode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "target_users",
+          "arrayConfig": "CONTAINS"
+        }
+      ]
     }
   ],
   "fieldOverrides": []

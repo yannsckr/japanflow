@@ -55,14 +55,14 @@ const hasDialogElement = (children: React.ReactNode, displayName: string): boole
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => {
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { overlayClassName?: string }
+>(({ className, children, overlayClassName, ...props }, ref) => {
   const hasTitle = hasDialogElement(children, 'DialogTitle');
   const hasDescription = hasDialogElement(children, 'DialogDescription');
 
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay className={overlayClassName} />
 
       <DialogPrimitive.Content
         ref={ref}

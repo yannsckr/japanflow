@@ -8,6 +8,9 @@
       "hosting": {
         "mobile": [
           "japanflow-mobile"
+        ],
+        "erp": [
+          "japanflow-erp"
         ]
       }
     }

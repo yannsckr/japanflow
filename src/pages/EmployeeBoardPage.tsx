@@ -6,7 +6,7 @@ import { useApp } from '@/contexts/AppContext';
 import { useTaskPermissions } from '@/hooks/useTaskPermissions';
 import { canCreateTasksForAll } from '@/lib/taskCreateAccess';
 import KanbanBoard from '@/components/KanbanBoard';
-import SectorTasksList from '@/components/SectorTasksList';
+import IncomingCounterOrdersPanel from '@/components/IncomingCounterOrdersPanel';
 import { isJulio } from '@/lib/taskAudience';
 import PickupsPanel from '@/components/PickupsPanel';
 import { canSeePickups } from '@/components/PickupsPanel';
@@ -176,12 +176,14 @@ const EmployeeBoardPage = () => {
       <CustomizableWorkspace
         userId={viewUserId}
         blocks={[
-          ...(currentUser?.id === viewUserId && isJulio(currentUser)
+          ...(currentUser?.id === viewUserId &&
+          authenticatedUser?.id === viewUserId &&
+          isJulio(authenticatedUser)
             ? [
                 {
                   id: 'sector-tasks',
-                  label: 'Tarefas do setor',
-                  content: <SectorTasksList userId={viewUserId} />,
+                  label: 'Encomendas a chegar',
+                  content: <IncomingCounterOrdersPanel />,
                 },
               ]
             : []),

@@ -24,6 +24,7 @@ import PauseButton from './PauseButton';
 import ReminderPopup from './ReminderPopup';
 import BulletinAlertPopup from './BulletinAlertPopup';
 import AdminPopupAlert from './AdminPopupAlert';
+import CounterOrderReceiptPopup from './CounterOrderReceiptPopup';
 import NewTaskPopup from './NewTaskPopup';
 import RyanAnnouncements from './RyanAnnouncements';
 import ReportProblemButton from './ReportProblemButton';
@@ -249,6 +250,7 @@ const AppLayout = () => {
       <ReminderPopup />
       <BulletinAlertPopup />
       <AdminPopupAlert />
+      <CounterOrderReceiptPopup />
       <NewTaskPopup />
       <BacklogReplyPopup />
       <AutoVersionRefresh />
