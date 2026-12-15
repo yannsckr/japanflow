@@ -1165,9 +1165,46 @@ service cloud.firestore {
       );
       allow create, update, delete: if false;
     }
+    // Inventário: equipe pode acompanhar prateleiras em contagem;
+    // histórico e alterações são reservados aos perfis autorizados.
+    // Resolve identidade e perfil uma vez por operação. Evita repetir get/exists
+    // na transação de finalização (inventário, tarefa, notificação e popup).
+    function inventoryPermission(mode, owner, teamRead) {
+      let link = get(ownLinkPath()).data;
+      let profile = get(/databases/$(database)/documents/users/$(link.user_id)).data;
+      let admin = profile.get('role', '') == 'admin'
+        || profile.get('sectors', []).hasAny(['ti']);
+      let eligible = admin || link.user_id == 'emp-10'
+        || profile.get('sectors', []).hasAny(['estoque']);
+      return link.active != false && profile.get('active', true) == true
+        && (
+          (mode == 'read' && (eligible || teamRead))
+          || (mode == 'create' && eligible && owner == link.user_id)
+          || (mode == 'change' && eligible && (admin || owner == link.user_id))
+        );
+    }
+
+    match /inventories/{inventoryId} {
+      allow get, list: if signedIn()
+        && inventoryPermission('read', '', resource.data.status == 'in_progress');
+      allow create: if signedIn()
+        && request.resource.data.status == 'in_progress'
+        && inventoryPermission('create', request.resource.data.started_by_id, false);
+      allow update: if signedIn()
+        && resource.data.status == 'in_progress'
+        && request.resource.data.started_by_id == resource.data.started_by_id
+        && request.resource.data.status in ['in_progress', 'completed']
+        && inventoryPermission('change', resource.data.started_by_id, false);
+      allow delete: if signedIn()
+        && resource.data.status == 'in_progress'
+        && inventoryPermission('change', resource.data.started_by_id, false);
+    }
+
     // Colecoes operacionais nao cobertas pelas regras especificas.
     match /{collection}/{document=**} {
-      allow read, write: if isActive()
+      allow read, write: if collection != 'inventories'
+        && collection != 'tasks'
+        && isActive()
         && collection != 'cosmos_drive_folders'
         && collection != 'cosmos_drive_files'
 && collection != 'cosmos_releases'
@@ -1212,7 +1249,6 @@ service cloud.firestore {
         && collection != 'part_references'
         && collection != 'reference_diagrams'
         && collection != 'reference_settings'
-        && collection != 'tasks'
         && collection != 'ryan_announcements'
         && collection != 'ryan_announcement_acks'
         && collection != 'user_problem_reports'
