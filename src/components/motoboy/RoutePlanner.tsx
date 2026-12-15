@@ -245,7 +245,7 @@ export default function RoutePlanner({
   };
   return (
     <section
-      className="min-w-0 space-y-3 rounded-2xl border border-border bg-card p-3 sm:p-4"
+      className="jf-glass-block jf-block min-w-0 space-y-3 rounded-2xl border border-border bg-card p-3 sm:p-4"
       aria-label="Planejamento de rotas"
     >
       <header className="flex flex-wrap items-center justify-between gap-2">

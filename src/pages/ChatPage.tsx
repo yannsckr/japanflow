@@ -1,3 +1,4 @@
+import { useEscapeConversation } from '@/hooks/useEscapeToBoard';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Archive, BellOff, MessageSquare, Pin, Star, UsersRound } from 'lucide-react';
 
@@ -216,6 +217,7 @@ const ChatPage = ({
 }) => {
   const { authenticatedUser: currentUser, users } = useApp();
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  useEscapeConversation(Boolean(selectedUser), () => setSelectedUser(null));
   const [tab, setTab] = useState<'conversations' | 'contacts'>(initialTab);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [contextMenu, setContextMenu] = useState<{
@@ -594,7 +596,7 @@ const ChatPage = ({
           {selectedUser ? (
             <ChatPanel otherUser={selectedUser} />
           ) : (
-            <div className="flex h-full flex-col items-center justify-center px-6 text-center text-muted-foreground">
+            <div className="jf-chat-empty-enter flex h-full flex-col items-center justify-center px-6 text-center text-muted-foreground">
               <MessageSquare className="mb-4 h-12 w-12 opacity-20" />
               <p className="text-sm font-medium text-foreground">Selecione uma conversa</p>
               <p className="mt-1 max-w-xs text-xs text-muted-foreground">

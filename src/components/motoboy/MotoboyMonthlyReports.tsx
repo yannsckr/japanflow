@@ -413,7 +413,7 @@ export default function MotoboyMonthlyReports({
             ].map(({ label, value, Icon, tone }) => (
               <article
                 key={label}
-                className={`flex min-w-0 items-center gap-3 rounded-2xl border p-4 sm:p-5 ${tone}`}
+                className={`jf-glass-block jf-block flex min-w-0 items-center gap-3 rounded-2xl border p-4 sm:p-5 ${tone}`}
               >
                 <Icon className="h-6 w-6 shrink-0" />
                 <div className="min-w-0">
@@ -431,7 +431,7 @@ export default function MotoboyMonthlyReports({
               quilometragem parcial.
             </p>
           )}
-          <div className="min-w-0 rounded-2xl border border-border bg-card p-3 sm:p-5">
+          <div className="jf-glass-block jf-block min-w-0 rounded-2xl border border-border bg-card p-3 sm:p-5">
             <div
               className="mb-4 flex items-center gap-4 border-b border-border"
               role="group"
@@ -635,7 +635,7 @@ export default function MotoboyMonthlyReports({
                                 {open && (
                                   <tr>
                                     <td colSpan={8} className="p-2">
-                                      <article className="overflow-hidden rounded-xl border border-l-[3px] border-l-primary bg-card p-4">
+                                      <article className="jf-glass-block jf-block overflow-hidden rounded-xl border border-l-[3px] border-l-primary bg-card p-4">
                                         <header className="flex flex-wrap items-center justify-between gap-2">
                                           <h3 className="flex items-center gap-2 font-semibold">
                                             <CalendarDays className="h-5 w-5 text-primary" />{' '}

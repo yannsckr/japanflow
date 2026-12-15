@@ -1,3 +1,4 @@
+import ExpandedImageLink from '@/components/ExpandedImageLink';
 import { useEffect, useState } from 'react';
 import {
   collection,
@@ -415,7 +416,7 @@ export default function RyanAnnouncements() {
                     className="max-h-[62vh] w-full rounded-lg bg-black object-contain"
                   />
                 ) : (
-                  <a
+                  <ExpandedImageLink
                     href={current.image_urls[mediaIndex]}
                     target="_blank"
                     rel="noreferrer"
@@ -427,7 +428,7 @@ export default function RyanAnnouncements() {
                       alt={`Imagem ${mediaIndex + 1} do aviso`}
                       className="max-h-[45vh] w-full rounded object-contain"
                     />
-                  </a>
+                  </ExpandedImageLink>
                 )}
                 {current.image_urls.length > 1 && (
                   <>

@@ -158,7 +158,7 @@ const WeekForecast = ({
   const fridayStr = formatDate(new Date(mondayDate.getTime() + 4 * 86400000));
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
+    <section className="jf-glass-block jf-block overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
       <div className="border-b border-border/70 px-4 py-4 md:px-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
@@ -419,7 +419,7 @@ const FinancialPage = () => {
 
   return (
     <div className="space-y-6">
-      <section className="jf-diagonal-accent overflow-hidden rounded-2xl border border-border/70 bg-card p-5 shadow-card md:p-6">
+      <section className="jf-glass-block jf-block jf-diagonal-accent overflow-hidden rounded-2xl border border-border/70 bg-card p-5 shadow-card md:p-6">
         <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
@@ -444,7 +444,7 @@ const FinancialPage = () => {
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-card">
+        <div className="jf-glass-block jf-block rounded-2xl border border-border/70 bg-card p-4 shadow-card">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">Caixa — semana atual</span>
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-success/10 text-success">
@@ -455,7 +455,7 @@ const FinancialPage = () => {
           <p className="mt-1 text-[11px] text-muted-foreground">Previsão consolidada</p>
         </div>
 
-        <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-card">
+        <div className="jf-glass-block jf-block rounded-2xl border border-border/70 bg-card p-4 shadow-card">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">
               Despesas — semana atual
@@ -468,7 +468,7 @@ const FinancialPage = () => {
           <p className="mt-1 text-[11px] text-muted-foreground">Saídas previstas</p>
         </div>
 
-        <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-card">
+        <div className="jf-glass-block jf-block rounded-2xl border border-border/70 bg-card p-4 shadow-card">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">
               Saldo — próxima semana
@@ -497,7 +497,7 @@ const FinancialPage = () => {
           <p className="mt-1 text-[11px] text-muted-foreground">Projeção líquida</p>
         </div>
 
-        <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-card">
+        <div className="jf-glass-block jf-block rounded-2xl border border-border/70 bg-card p-4 shadow-card">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">Vencimentos próximos</span>
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -531,7 +531,7 @@ const FinancialPage = () => {
         cardDueDates={cardDueDates}
       />
 
-      <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
+      <section className="jf-glass-block jf-block overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
         <div className="flex flex-col gap-3 border-b border-border/70 px-4 py-4 sm:flex-row sm:items-center sm:justify-between md:px-5">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">

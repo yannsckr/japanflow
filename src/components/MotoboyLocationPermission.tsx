@@ -107,7 +107,7 @@ export function MotoboyLocationPermission() {
   const invalid = state === 'denied' || state === 'error';
   return (
     <section
-      className="rounded-2xl border border-border/70 bg-card p-5 shadow-card"
+      className="jf-glass-block jf-block rounded-2xl border border-border/70 bg-card p-5 shadow-card"
       aria-label="Permissão de localização"
     >
       <div className="mb-4 flex items-center gap-3">

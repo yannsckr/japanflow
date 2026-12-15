@@ -433,7 +433,10 @@ function RideDetails({ ride, onClose, canCloseRide = false }: Props) {
                 },
                 { label: 'Amostras GPS', value: String(points.length), Icon: MapPinned },
               ].map(({ label, value, Icon }) => (
-                <div key={label} className="rounded-xl border border-border/70 bg-card p-3">
+                <div
+                  key={label}
+                  className="jf-glass-block jf-block rounded-xl border border-border/70 bg-card p-3"
+                >
                   <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                     <Icon className="h-3.5 w-3.5 text-primary" /> {label}
                   </p>

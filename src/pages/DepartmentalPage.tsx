@@ -1,3 +1,12 @@
+import {
+  PackageSearch as JfRecordPackageSearch,
+  PackageOpen as JfRecordPackageOpen,
+  ReceiptText as JfRecordReceiptText,
+  ClipboardList as JfRecordClipboardList,
+  Package as JfRecordPackage,
+  PackageCheck as JfRecordPackageCheck,
+} from 'lucide-react';
+import ImageDownloadButton from '@/components/ImageDownloadButton';
 import { useState, useEffect } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { canSeeOperationalUser } from '@/lib/operationalUserVisibility';
@@ -482,7 +491,7 @@ const DepartmentalPage = () => {
                 Nenhum rastreamento encontrado
               </p>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="jf-record-grid">
                 {filteredTracking.map((t) => {
                   const canDeleteTracking =
                     isAdmin ||
@@ -491,9 +500,13 @@ const DepartmentalPage = () => {
                   return (
                     <div
                       key={t.id}
-                      className="jf-interactive relative rounded-2xl border border-border/70 bg-card p-3.5 shadow-sm hover:bg-muted/15"
+                      className="jf-glass-block jf-record-card jf-block jf-interactive relative rounded-2xl border border-border/70 bg-card p-3.5 shadow-sm hover:bg-muted/15"
+                      data-jf-glass-tone={'neutral'}
                     >
-                      <p className="text-sm font-mono font-semibold pr-7">{t.trackingCode}</p>
+                      <p className="jf-record-heading text-sm font-mono font-semibold pr-7">
+                        <JfRecordPackageSearch aria-hidden="true" className="jf-record-icon" />
+                        {t.trackingCode}
+                      </p>
                       {t.clientName && (
                         <p className="text-xs font-medium text-foreground">
                           Cliente: {t.clientName}
@@ -551,7 +564,7 @@ const DepartmentalPage = () => {
             {dept.reverseShipments.length === 0 ? (
               <p className="py-10 text-center text-sm text-muted-foreground">Nenhuma solicitação</p>
             ) : (
-              <div className="space-y-2.5">
+              <div className="jf-record-grid">
                 {dept.reverseShipments.map((rs) => {
                   const saleDateObj = rs.saleDate ? new Date(rs.saleDate + 'T12:00:00') : null;
                   const daysSinceSale = saleDateObj
@@ -569,11 +582,15 @@ const DepartmentalPage = () => {
                   return (
                     <div
                       key={rs.id}
-                      className="rounded-2xl border border-border/70 bg-card p-3.5 shadow-sm"
+                      className="jf-glass-block jf-record-card jf-block rounded-2xl border border-border/70 bg-card p-3.5 shadow-sm"
+                      data-jf-glass-tone={rs.trackingCode ? 'aqua' : 'honey'}
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1">
-                          <p className="text-sm font-semibold">{rs.itemName}</p>
+                          <p className="jf-record-heading text-sm font-semibold">
+                            <JfRecordPackageOpen aria-hidden="true" className="jf-record-icon" />
+                            {rs.itemName}
+                          </p>
                           <p className="text-xs text-muted-foreground">
                             NF/Pedido: {rs.invoiceNumber} • Motivo: {rs.returnReason}
                           </p>
@@ -593,7 +610,7 @@ const DepartmentalPage = () => {
                             src={rs.productImageUrl}
                             alt="Produto"
                             className="ml-2 h-14 w-14 cursor-pointer rounded-xl object-cover"
-                            onClick={() => window.open(rs.productImageUrl!, '_blank')}
+                            onClick={() => setEnlargedImage(rs.productImageUrl!)}
                           />
                         )}
                       </div>
@@ -646,12 +663,17 @@ const DepartmentalPage = () => {
             {dept.receipts.length === 0 ? (
               <p className="py-10 text-center text-sm text-muted-foreground">Nenhuma notinha</p>
             ) : (
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="jf-record-grid">
                 {dept.receipts.map((r) => (
                   <div
                     key={r.id}
-                    className="rounded-2xl border border-border/70 bg-card p-3.5 shadow-sm"
+                    className="jf-glass-block jf-record-card jf-block rounded-2xl border border-border/70 bg-card p-3.5 shadow-sm"
+                    data-jf-glass-tone={'neutral'}
                   >
+                    <div className="jf-record-heading">
+                      <JfRecordReceiptText aria-hidden="true" className="jf-record-icon" />
+                      <span>Notinha</span>
+                    </div>
                     {r.photoUrl && (
                       <img
                         src={r.photoUrl}
@@ -697,7 +719,7 @@ const DepartmentalPage = () => {
               return visibleQuotes.length === 0 ? (
                 <p className="py-10 text-center text-sm text-muted-foreground">Nenhum orçamento</p>
               ) : (
-                <div className="space-y-2.5">
+                <div className="jf-record-grid">
                   {visibleQuotes.map((cq) => {
                     const canClaim =
                       !cq.claimedBy && cq.status !== 'responded' && (isCompras || isAdmin);
@@ -708,10 +730,14 @@ const DepartmentalPage = () => {
                     return (
                       <div
                         key={cq.id}
-                        className="rounded-2xl border border-border/70 bg-card p-3.5 shadow-sm"
+                        className="jf-glass-block jf-record-card jf-block rounded-2xl border border-border/70 bg-card p-3.5 shadow-sm"
+                        data-jf-glass-tone={
+                          cq.status === 'responded' ? 'mint' : cq.claimedBy ? 'aqua' : 'honey'
+                        }
                       >
                         <div className="flex items-center justify-between gap-3">
-                          <p className="text-sm font-semibold">
+                          <p className="jf-record-heading text-sm font-semibold">
+                            <JfRecordClipboardList aria-hidden="true" className="jf-record-icon" />
                             {cq.productName}{' '}
                             <span className="text-xs text-muted-foreground font-normal">
                               (x{cq.quantity})
@@ -843,14 +869,19 @@ const DepartmentalPage = () => {
                     Nenhum produto reportado
                   </p>
                 ) : (
-                  <div className="grid gap-3 md:grid-cols-2">
+                  <div className="jf-record-grid">
                     {dept.lowStockItems
                       .filter((i) => i.status !== 'resolved')
                       .map((item) => (
                         <div
                           key={item.id}
-                          className="rounded-2xl border border-border/70 bg-card p-3.5 shadow-sm"
+                          className="jf-glass-block jf-record-card jf-block rounded-2xl border border-border/70 bg-card p-3.5 shadow-sm"
+                          data-jf-glass-tone={item.status === 'resolved' ? 'mint' : 'honey'}
                         >
+                          <div className="jf-record-heading">
+                            <JfRecordPackage aria-hidden="true" className="jf-record-icon" />
+                            <span>Produto reportado</span>
+                          </div>
                           {item.photoUrl && (
                             <img
                               src={item.photoUrl}
@@ -900,14 +931,19 @@ const DepartmentalPage = () => {
                     Nenhum produto no histórico
                   </p>
                 ) : (
-                  <div className="grid gap-3 md:grid-cols-2">
+                  <div className="jf-record-grid">
                     {dept.lowStockItems
                       .filter((i) => i.status === 'resolved')
                       .map((item) => (
                         <div
                           key={item.id}
-                          className="rounded-2xl border border-border/60 bg-card p-3.5 opacity-65"
+                          className="jf-glass-block jf-record-card jf-block rounded-2xl border border-border/60 bg-card p-3.5 opacity-65"
+                          data-jf-glass-tone={item.status === 'resolved' ? 'mint' : 'honey'}
                         >
+                          <div className="jf-record-heading">
+                            <JfRecordPackageCheck aria-hidden="true" className="jf-record-icon" />
+                            <span>Produto resolvido</span>
+                          </div>
                           {item.photoUrl && (
                             <img
                               src={item.photoUrl}
@@ -943,14 +979,24 @@ const DepartmentalPage = () => {
           {dept.supplyRequests.length === 0 ? (
             <p className="py-10 text-center text-sm text-muted-foreground">Nenhuma solicitação</p>
           ) : (
-            <div className="space-y-2.5">
+            <div className="jf-record-grid">
               {dept.supplyRequests.map((sr) => (
                 <div
                   key={sr.id}
-                  className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-card p-3.5 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+                  className="jf-glass-block jf-record-card jf-block flex flex-col gap-3 rounded-2xl border border-border/70 bg-card p-3.5 shadow-sm"
+                  data-jf-glass-tone={
+                    sr.status === 'delivered'
+                      ? 'mint'
+                      : sr.status === 'approved'
+                        ? 'aqua'
+                        : sr.status === 'requested'
+                          ? 'honey'
+                          : 'neutral'
+                  }
                 >
                   <div>
-                    <p className="text-sm font-semibold">
+                    <p className="jf-record-heading text-sm font-semibold">
+                      <JfRecordPackage aria-hidden="true" className="jf-record-icon" />
                       {sr.itemName}{' '}
                       <span className="text-xs text-muted-foreground font-normal">
                         (x{sr.quantity})
@@ -2052,11 +2098,16 @@ const DepartmentalPage = () => {
       <Dialog open={!!enlargedImage} onOpenChange={() => setEnlargedImage(null)}>
         <DialogContent className="max-h-[90vh] max-w-[90vw] rounded-2xl p-2">
           {enlargedImage && (
-            <img
-              src={enlargedImage}
-              alt="Imagem ampliada"
-              className="h-full max-h-[85vh] w-full rounded-xl object-contain"
-            />
+            <div className="min-w-0 space-y-2">
+              <div className="flex justify-center pr-10">
+                <ImageDownloadButton src={enlargedImage} resolved />
+              </div>
+              <img
+                src={enlargedImage}
+                alt="Imagem ampliada"
+                className="h-full max-h-[85vh] w-full rounded-xl object-contain"
+              />
+            </div>
           )}
         </DialogContent>
       </Dialog>

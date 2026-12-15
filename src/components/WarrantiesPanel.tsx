@@ -1,3 +1,4 @@
+import { ShieldCheck as JfRecordShieldCheck } from 'lucide-react';
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { useWarranties } from '@/hooks/useWarranties';
@@ -499,7 +500,7 @@ const WarrantiesPanel = () => {
           {showTrash ? 'A lixeira está vazia' : 'Nenhum pedido de garantia encontrado'}
         </p>
       ) : claimsError ? null : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+        <div className="jf-record-grid">
           {displayedClaims.map((c) => (
             <div
               key={c.id}
@@ -519,15 +520,31 @@ const WarrantiesPanel = () => {
               role={showTrash ? undefined : 'button'}
               tabIndex={showTrash ? undefined : 0}
               className={cn(
-                'bg-card border border-border rounded-lg p-3 transition-colors',
+                'jf-glass-block jf-record-card jf-block bg-card border border-border rounded-lg p-3 transition-colors',
                 showTrash
                   ? 'cursor-default'
                   : 'cursor-pointer hover:bg-secondary/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary'
               )}
+              data-jf-glass-tone={
+                showTrash
+                  ? 'neutral'
+                  : c.status === 'indeferida'
+                    ? 'rose'
+                    : c.status === 'concluida' || c.status === 'aprovada'
+                      ? 'mint'
+                      : c.status === 'pendente' || c.status === 'falta_documentacao'
+                        ? 'honey'
+                        : c.status === 'encaminhada' || c.status === 'em_analise'
+                          ? 'aqua'
+                          : 'neutral'
+              }
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold truncate">{c.clientName}</p>
+                  <p className="jf-record-heading text-sm font-semibold truncate">
+                    <JfRecordShieldCheck aria-hidden="true" className="jf-record-icon" />
+                    {c.clientName}
+                  </p>
                   <p className="text-xs text-muted-foreground">
                     Solicitante: {getName(c.requestedBy)}
                   </p>

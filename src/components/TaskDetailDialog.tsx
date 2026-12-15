@@ -1,3 +1,4 @@
+import { ExpandedImageDialog } from '@/components/ExpandedImageLink';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { Task, PRIORITY_LABELS, STATUS_LABELS, Priority, TaskStatus } from '@/types';
 import { useApp } from '@/contexts/AppContext';
@@ -1292,20 +1293,7 @@ const TaskDetailDialog = ({ task, open, onOpenChange }: TaskDetailDialogProps) =
 
       {/* Full-screen image zoom overlay */}
       {zoomedImage && (
-        <div
-          className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center cursor-pointer p-4"
-          onClick={() => setZoomedImage(null)}
-        >
-          <button className="absolute top-4 right-4 text-white bg-black/50 rounded-full p-2 hover:bg-black/70 transition-colors">
-            <X className="w-6 h-6" />
-          </button>
-          <img
-            src={zoomedImage}
-            alt="Imagem ampliada"
-            className="max-w-full max-h-full object-contain rounded-lg"
-            onClick={(e) => e.stopPropagation()}
-          />
-        </div>
+        <ExpandedImageDialog src={zoomedImage} onClose={() => setZoomedImage(null)} />
       )}
     </>
   );

@@ -109,7 +109,7 @@ const ProfilePage = () => {
 
   return (
     <div className="w-full min-w-0 space-y-5">
-      <section className="jf-diagonal-accent overflow-hidden rounded-2xl border border-border/70 bg-card p-5 shadow-card md:p-6">
+      <section className="jf-glass-block jf-block jf-diagonal-accent overflow-hidden rounded-2xl border border-border/70 bg-card p-5 shadow-card md:p-6">
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Conta</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">Meu Perfil</h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -120,7 +120,7 @@ const ProfilePage = () => {
       <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(280px,.82fr)_minmax(0,1.18fr)]">
         <div className="space-y-5">
           {currentUser.sectors?.includes('motoboys') && <MotoboyLocationPermission />}
-          <section className="rounded-2xl border border-border/70 bg-card p-5 shadow-card">
+          <section className="jf-glass-block jf-block rounded-2xl border border-border/70 bg-card p-5 shadow-card">
             <div className="flex flex-col items-center text-center">
               <div className="relative">
                 <ChatAvatar
@@ -158,7 +158,7 @@ const ProfilePage = () => {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-border/70 bg-card p-5 shadow-card">
+          <section className="jf-glass-block jf-block rounded-2xl border border-border/70 bg-card p-5 shadow-card">
             <div className="mb-4 flex items-center gap-3">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted text-muted-foreground">
                 <Shield className="h-4 w-4" />
@@ -209,7 +209,7 @@ const ProfilePage = () => {
         </div>
 
         <div className="space-y-5">
-          <section className="rounded-2xl border border-border/70 bg-card p-5 shadow-card">
+          <section className="jf-glass-block jf-block rounded-2xl border border-border/70 bg-card p-5 shadow-card">
             <div className="mb-4 flex items-center gap-3">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <UserRound className="h-4 w-4" />
@@ -268,7 +268,7 @@ const ProfilePage = () => {
             )}
           </section>
 
-          <section className="rounded-2xl border border-border/70 bg-card p-5 shadow-card">
+          <section className="jf-glass-block jf-block rounded-2xl border border-border/70 bg-card p-5 shadow-card">
             <div className="flex items-center justify-between gap-4">
               <div className="flex min-w-0 items-center gap-3">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
@@ -285,7 +285,7 @@ const ProfilePage = () => {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-border/70 bg-card p-5 shadow-card">
+          <section className="jf-glass-block jf-block rounded-2xl border border-border/70 bg-card p-5 shadow-card">
             <div className="mb-4 flex items-center gap-3">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted text-muted-foreground">
                 <KeyRound className="h-4 w-4" />

@@ -1,3 +1,4 @@
+import ExpandedImageLink from '@/components/ExpandedImageLink';
 import { useEffect, useState } from 'react';
 import { getBlob, ref } from 'firebase/storage';
 import { storage } from '@/lib/firebase';
@@ -37,13 +38,13 @@ export default function OdometerPhoto({ path, label }: { path?: string; label: s
     <div className="rounded-lg border p-3">
       <p className="mb-2 text-xs font-medium">Odômetro · {label}</p>
       {url ? (
-        <a href={url} target="_blank" rel="noreferrer">
+        <ExpandedImageLink href={url} target="_blank" rel="noreferrer">
           <img
             src={url}
             alt={`Odômetro de ${label}`}
             className="h-36 w-full rounded-md object-contain"
           />
-        </a>
+        </ExpandedImageLink>
       ) : (
         <p className="text-xs text-muted-foreground">
           {error

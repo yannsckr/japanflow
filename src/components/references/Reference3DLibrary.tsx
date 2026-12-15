@@ -211,7 +211,7 @@ export function Reference3DLibrary({
 
   return (
     <section
-      className="space-y-3 rounded-2xl border bg-card p-4"
+      className="jf-glass-block jf-block space-y-3 rounded-2xl border bg-card p-4"
       aria-label="Biblioteca compartilhada de modelos 3D"
     >
       <div>

@@ -41,7 +41,7 @@ function IndividualMap({ session, name, now }: { session: Session; name: string;
     ? `https://maps.google.com/maps?q=${encodeURIComponent(`${session.lat},${session.lng}`)}&z=16&t=${mapStyle === 'satellite' ? 'k' : 'm'}&output=embed`
     : '';
   return (
-    <article className="min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm">
+    <article className="jf-glass-block jf-block min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3 p-4">
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 font-semibold">
@@ -190,7 +190,7 @@ export default function MotoboyTrackingPage() {
 
   return (
     <main className="space-y-6 pb-8">
-      <header className="rounded-2xl border bg-card p-5 sm:p-6">
+      <header className="jf-glass-block jf-block rounded-2xl border bg-card p-5 sm:p-6">
         <Button asChild variant="ghost" size="sm" className="mb-4">
           <Link to="/departmental">
             <ArrowLeft className="mr-2 h-4 w-4" /> Voltar ao Departamental
@@ -212,17 +212,17 @@ export default function MotoboyTrackingPage() {
         </p>
       </header>
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border bg-card p-4">
+        <div className="jf-glass-block jf-block rounded-xl border bg-card p-4">
           <p className="text-xs text-muted-foreground">Jornadas registradas</p>
           <strong className="text-2xl">{sessions.length}</strong>
         </div>
-        <div className="rounded-xl border bg-card p-4">
+        <div className="jf-glass-block jf-block rounded-xl border bg-card p-4">
           <p className="text-xs text-muted-foreground">Em entregas</p>
           <strong className="text-2xl">
             {sessions.filter((s) => s.phase === 'delivering').length}
           </strong>
         </div>
-        <div className="rounded-xl border bg-card p-4">
+        <div className="jf-glass-block jf-block rounded-xl border bg-card p-4">
           <p className="text-xs text-muted-foreground">Retornando à loja</p>
           <strong className="text-2xl">
             {sessions.filter((s) => s.phase === 'returning').length}

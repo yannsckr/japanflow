@@ -135,7 +135,7 @@ export function MotoboyTelemetryPanel({ userId, name }: { userId: string; name: 
   );
   return (
     <section
-      className="space-y-3 rounded-2xl border bg-card p-4"
+      className="jf-glass-block jf-block space-y-3 rounded-2xl border bg-card p-4"
       aria-label={`Telemetria de ${name}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -220,7 +220,7 @@ export function MotoboyDailyReportPanel({ getName }: { getName: (id: string) => 
   );
   return (
     <section
-      className="space-y-3 rounded-2xl border bg-card p-4"
+      className="jf-glass-block jf-block space-y-3 rounded-2xl border bg-card p-4"
       aria-label="Fechamento diário dos motoboys"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">

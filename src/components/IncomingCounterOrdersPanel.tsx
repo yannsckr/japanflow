@@ -1,7 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
+import {
+  filterIncomingOrders,
+  incomingRequesters,
+  type IncomingSort,
+} from '@/lib/incomingOrderFilters';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import {
   CalendarClock,
+  ChevronLeft,
+  ChevronRight,
   Check,
   PackageCheck,
   PackageOpen,
@@ -30,6 +37,7 @@ type IncomingOrder = {
   supplier?: string;
   deadline?: string;
   created_by_name?: string;
+  created_by_id?: string;
   status: 'pending' | 'ordered';
   created_at: string;
   ordered_at: string | null;
@@ -51,6 +59,25 @@ export default function IncomingCounterOrdersPanel() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<IncomingSort>('newest');
+  const [requester, setRequester] = useState('');
+  const strip = useRef<HTMLDivElement>(null);
+  const requesters = useMemo(() => incomingRequesters(orders), [orders]);
+  const filtered = useMemo(
+    () => filterIncomingOrders(orders, search, requester, sort),
+    [orders, search, requester, sort]
+  );
+  useEffect(() => {
+    strip.current?.scrollTo({ left: 0 });
+  }, [search, requester, sort]);
+  const scrollCards = (direction: number) => {
+    const el = strip.current;
+    if (el)
+      el.scrollBy({
+        left: direction * Math.max(194, el.clientWidth * 0.8),
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      });
+  };
   const [target, setTarget] = useState<IncomingOrder | null>(null);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
@@ -107,20 +134,6 @@ export default function IncomingCounterOrdersPanel() {
     }
   };
   if (!eligible) return null;
-  const filtered = orders.filter((order) =>
-    [
-      order.item_name,
-      order.code,
-      order.brand,
-      order.supplier,
-      order.created_by_name,
-      order.application,
-    ].some((part) =>
-      String(part || '')
-        .toLocaleLowerCase('pt-BR')
-        .includes(search.trim().toLocaleLowerCase('pt-BR'))
-    )
-  );
   return (
     <section className="min-w-0 space-y-3" aria-label="Encomendas a chegar">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -128,15 +141,42 @@ export default function IncomingCounterOrdersPanel() {
           <PackageCheck className="h-5 w-5 text-primary" />
           <span className="text-sm font-semibold">{orders.length} aguardando recebimento</span>
         </div>
-        <div className="relative w-full max-w-xs">
-          <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-          <Input
-            className="pl-9"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Buscar encomenda"
-            placeholder="Buscar encomenda..."
-          />
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Ordenar encomendas"
+            className="jf-incoming-select"
+            value={sort}
+            onChange={(e) => setSort(e.target.value === 'oldest' ? 'oldest' : 'newest')}
+          >
+            <option value="newest">Mais recentes</option>
+            <option value="oldest">Mais antigas</option>
+          </select>
+          <select
+            aria-label="Filtrar solicitante"
+            className="jf-incoming-select"
+            value={requester}
+            onChange={(e) => setRequester(e.target.value)}
+          >
+            <option value="">Todos os solicitantes</option>
+            {requester && !requesters.some(([key]) => key === requester) && (
+              <option value={requester}>Solicitante sem encomendas</option>
+            )}
+            {requesters.map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <div className="relative w-full sm:w-52">
+            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+            <Input
+              className="pl-9"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Buscar encomenda"
+              placeholder="Buscar encomenda..."
+            />
+          </div>
         </div>
       </div>
       {loading ? (
@@ -150,66 +190,98 @@ export default function IncomingCounterOrdersPanel() {
       ) : !filtered.length ? (
         <div className="rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground">
           <PackageOpen className="mx-auto mb-2 h-6 w-6" />
-          {search ? 'Nenhum resultado.' : 'Nenhuma encomenda aguardando recebimento.'}
+          {search || requester ? 'Nenhum resultado.' : 'Nenhuma encomenda aguardando recebimento.'}
         </div>
       ) : (
-        <div className="jf-incoming-grid">
-          {filtered.map((order) => (
-            <article
-              key={order.id}
-              className="jf-order-glass"
-              data-tone={order.status === 'pending' ? 'coral' : 'mint'}
-            >
-              <header className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <h3 className="break-words text-sm font-semibold">{order.item_name}</h3>
-                  <p className="text-xs opacity-75">
-                    {[order.code, order.brand].filter(Boolean).join(' · ') || 'Sem código'}
-                  </p>
-                </div>
-                <span className="jf-order-status">
-                  {order.status === 'pending' ? 'Pendente' : 'Pedido'}
-                </span>
-              </header>
-              <div className="space-y-1.5 text-xs">
-                <div className="flex gap-2">
-                  <Truck className="h-4 w-4 shrink-0" />
-                  <span className="sr-only">Fornecedor</span>
-                  <span>{order.supplier || 'Não informado'}</span>
-                </div>
-                <div>
-                  Quantidade: <strong>{order.quantity ?? 1}</strong>
-                  {order.application ? ` · ${order.application}` : ''}
-                </div>
-                <div className="flex gap-2">
-                  <CalendarClock className="h-4 w-4 shrink-0" />
-                  <span className="sr-only">Previsão de chegada</span>
-                  <span>
-                    {order.ordered_at
-                      ? arrivalLabel(order.ordered_at, order.deadline) ||
-                        order.deadline ||
-                        'Sem previsão'
-                      : 'Aguardando pedido'}
-                  </span>
-                </div>
-                <div className="flex gap-2">
-                  <UserRound className="h-4 w-4 shrink-0" />
-                  <span className="sr-only">Solicitante</span>
-                  <span>{order.created_by_name || 'Não identificado'}</span>
-                </div>
-                <div className="opacity-75">Solicitado em: {formatDate(order.created_at)}</div>
-              </div>
+        <div className="min-w-0">
+          <div className="mb-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span>
+              {filtered.length} de {orders.length} · Deslize para navegar
+            </span>
+            <div className="flex gap-1">
               <Button
-                className="mt-auto w-full gap-2"
-                size="sm"
-                disabled={busy}
-                onClick={() => setTarget(order)}
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                aria-label="Encomendas anteriores"
+                onClick={() => scrollCards(-1)}
               >
-                <Check className="h-4 w-4" />
-                Confirmar entrega
+                <ChevronLeft size={16} />
               </Button>
-            </article>
-          ))}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                aria-label="Mais encomendas"
+                onClick={() => scrollCards(1)}
+              >
+                <ChevronRight size={16} />
+              </Button>
+            </div>
+          </div>
+          <div
+            ref={strip}
+            className="jf-incoming-grid"
+            tabIndex={0}
+            aria-label="Fila horizontal de encomendas"
+          >
+            {filtered.map((order) => (
+              <article
+                key={order.id}
+                className="jf-order-glass"
+                data-tone={order.status === 'pending' ? 'coral' : 'mint'}
+              >
+                <header className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="break-words text-sm font-semibold">{order.item_name}</h3>
+                    <p className="text-xs opacity-75">
+                      {[order.code, order.brand].filter(Boolean).join(' · ') || 'Sem código'}
+                    </p>
+                  </div>
+                  <span className="jf-order-status">
+                    {order.status === 'pending' ? 'Pendente' : 'Pedido'}
+                  </span>
+                </header>
+                <div className="space-y-1.5 text-xs">
+                  <div className="flex gap-2">
+                    <Truck className="h-4 w-4 shrink-0" />
+                    <span className="sr-only">Fornecedor</span>
+                    <span>{order.supplier || 'Não informado'}</span>
+                  </div>
+                  <div>
+                    Quantidade: <strong>{order.quantity ?? 1}</strong>
+                    {order.application ? ` · ${order.application}` : ''}
+                  </div>
+                  <div className="flex gap-2">
+                    <CalendarClock className="h-4 w-4 shrink-0" />
+                    <span className="sr-only">Previsão de chegada</span>
+                    <span>
+                      {order.ordered_at
+                        ? arrivalLabel(order.ordered_at, order.deadline) ||
+                          order.deadline ||
+                          'Sem previsão'
+                        : 'Aguardando pedido'}
+                    </span>
+                  </div>
+                  <div className="flex gap-2">
+                    <UserRound className="h-4 w-4 shrink-0" />
+                    <span className="sr-only">Solicitante</span>
+                    <span>{order.created_by_name || 'Não identificado'}</span>
+                  </div>
+                  <div className="opacity-75">Solicitado em: {formatDate(order.created_at)}</div>
+                </div>
+                <Button
+                  className="mt-auto h-8 w-full gap-1 px-1 text-xs"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => setTarget(order)}
+                >
+                  <Check className="h-4 w-4" />
+                  Confirmar entrega
+                </Button>
+              </article>
+            ))}
+          </div>
         </div>
       )}
       <ConfirmActionDialog

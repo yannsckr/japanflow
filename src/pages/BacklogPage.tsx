@@ -1,3 +1,4 @@
+import ExpandedImageLink from '@/components/ExpandedImageLink';
 import { useEffect, useMemo, useState } from 'react';
 import {
   collection,
@@ -250,14 +251,14 @@ export default function BacklogPage() {
         {!!r.image_urls?.length && (
           <div className="flex flex-wrap gap-2">
             {r.image_urls.map((url) => (
-              <a href={url} target="_blank" rel="noreferrer" key={url}>
+              <ExpandedImageLink href={url} target="_blank" rel="noreferrer" key={url}>
                 <img
                   src={url}
                   alt="Imagem do reporte"
                   className="h-12 w-12 rounded-md border object-cover"
                   loading="lazy"
                 />
-              </a>
+              </ExpandedImageLink>
             ))}
           </div>
         )}
@@ -358,7 +359,7 @@ export default function BacklogPage() {
         ].map((metric) => (
           <div
             key={metric.label}
-            className={`rounded-2xl border p-4 ${tiLight ? 'border-blue-200 bg-white' : 'border-slate-700 bg-[#121e39]'}`}
+            className={`jf-glass-block jf-block rounded-2xl border p-4 ${tiLight ? 'border-blue-200 bg-white' : 'border-slate-700 bg-[#121e39]'}`}
           >
             <div className="flex items-center justify-between gap-2 text-sm opacity-75">
               <span>{metric.label}</span>
@@ -369,7 +370,7 @@ export default function BacklogPage() {
         ))}
       </div>
       <div
-        className={`rounded-2xl border p-4 ${tiLight ? 'border-blue-200 bg-white' : 'border-slate-700 bg-[#121e39]'}`}
+        className={`jf-glass-block jf-block rounded-2xl border p-4 ${tiLight ? 'border-blue-200 bg-white' : 'border-slate-700 bg-[#121e39]'}`}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -537,14 +538,14 @@ export default function BacklogPage() {
               {!!notice.image_urls?.length && (
                 <div className="flex flex-wrap gap-2">
                   {notice.image_urls.map((url) => (
-                    <a href={url} target="_blank" rel="noreferrer" key={url}>
+                    <ExpandedImageLink href={url} target="_blank" rel="noreferrer" key={url}>
                       <img
                         src={url}
                         alt="Imagem do aviso"
                         className="h-12 w-12 rounded-md border object-cover"
                         loading="lazy"
                       />
-                    </a>
+                    </ExpandedImageLink>
                   ))}
                 </div>
               )}

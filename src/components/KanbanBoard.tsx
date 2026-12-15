@@ -722,7 +722,10 @@ const KanbanBoard = ({ tasks, boardUserId, boardAuthUid }: KanbanBoardProps) => 
       </div>
 
       {search.trim().length >= 2 && (
-        <div className="mb-4 rounded-xl border border-border/70 bg-card p-3" role="status">
+        <div
+          className="jf-glass-block jf-block mb-4 rounded-xl border border-border/70 bg-card p-3"
+          role="status"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm">
               {archiveMatches.length} resultado(s) arquivado(s)

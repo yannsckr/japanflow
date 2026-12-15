@@ -1,3 +1,5 @@
+import { useEscapeLayer } from '@/hooks/useEscapeToBoard';
+import ImageDownloadButton from '@/components/ImageDownloadButton';
 import {
   useEffect,
   useMemo,
@@ -212,7 +214,7 @@ function BrandCard({
   return (
     <button
       onClick={onClick}
-      className="flex min-h-28 flex-col items-center justify-center gap-3 rounded-2xl border bg-card p-4 text-center shadow-sm transition hover:border-primary hover:shadow-md"
+      className="jf-glass-block jf-block flex min-h-28 flex-col items-center justify-center gap-3 rounded-2xl border bg-card p-4 text-center shadow-sm transition hover:border-primary hover:shadow-md"
     >
       <img
         src={`/${brand.toLowerCase()}.svg`}
@@ -255,7 +257,7 @@ function ReferenceSearchBar({
   partBrandOptions: string[];
 }) {
   return (
-    <section className="space-y-3 rounded-2xl border bg-card p-4 shadow-sm">
+    <section className="jf-glass-block jf-block space-y-3 rounded-2xl border bg-card p-4 shadow-sm">
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -346,7 +348,7 @@ function ReferenceSearchBar({
 
 function CompactPartCard({ part }: { part: AlternativePart }) {
   return (
-    <div className="rounded-xl border bg-card/70 p-3 shadow-sm">
+    <div className="jf-glass-block jf-block rounded-xl border bg-card/70 p-3 shadow-sm">
       <div className="flex items-start gap-3">
         <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
           {part.photoUrl ? (
@@ -756,17 +758,13 @@ function ImageCanvas({
     return () => observer.disconnect();
   }, []);
 
+  useEscapeLayer(fullScreen, () => setFullScreen(false));
   useEffect(() => {
     if (!fullScreen) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const closeWithEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setFullScreen(false);
-    };
-    window.addEventListener('keydown', closeWithEscape);
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', closeWithEscape);
     };
   }, [fullScreen]);
 
@@ -873,7 +871,7 @@ function ImageCanvas({
           : 'space-y-3'
       }
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card p-3 text-xs text-muted-foreground">
+      <div className="jf-glass-block jf-block flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card p-3 text-xs text-muted-foreground">
         <div className="flex flex-wrap items-center gap-3">
           <span className="inline-flex items-center gap-1">
             <Move className="h-4 w-4" /> Arraste para navegar
@@ -912,6 +910,7 @@ function ImageCanvas({
           >
             <RotateCcw className="mr-2 h-4 w-4" /> Resetar vista
           </Button>
+          <ImageDownloadButton src={url} resolved />
           <Button variant="outline" size="sm" onClick={() => setFullScreen((value) => !value)}>
             {fullScreen ? (
               <Minimize2 className="mr-2 h-4 w-4" />
@@ -1203,7 +1202,7 @@ function AdminPanel({
               {savingSettings ? 'Salvando...' : 'Salvar parâmetros'}
             </Button>
           </div>
-          <section className="rounded-2xl border bg-card p-4">
+          <section className="jf-glass-block jf-block rounded-2xl border bg-card p-4">
             <h3 className="text-sm font-semibold">Cadastrar imagem técnica</h3>
             <p className="mt-1 text-xs text-muted-foreground">
               Todos os cadastros de sistemas, diagramas e futuras parametrizações passam por este
@@ -1289,7 +1288,7 @@ function AdminPanel({
             </div>
           </section>
 
-          <section className="rounded-2xl border bg-card p-4">
+          <section className="jf-glass-block jf-block rounded-2xl border bg-card p-4">
             <h3 className="text-sm font-semibold">Parâmetros de filtro</h3>
             <div className="mt-4 grid gap-4 md:grid-cols-3">
               <div className="space-y-2">
@@ -1436,7 +1435,7 @@ function AdminPanel({
             </div>
           </section>
 
-          <section className="rounded-2xl border bg-card p-4">
+          <section className="jf-glass-block jf-block rounded-2xl border bg-card p-4">
             <h3 className="text-sm font-semibold">Marcas de peças, cores HEX e usos</h3>
             <div className="mt-4 grid gap-3 md:grid-cols-3">
               <label className="text-sm">
@@ -1957,7 +1956,7 @@ export default function ReferenceDiagramCatalogPage() {
 
   if (!allowed) {
     return (
-      <div role="alert" className="rounded-xl border bg-card p-6">
+      <div role="alert" className="jf-glass-block jf-block rounded-xl border bg-card p-6">
         Acesso restrito ao setor de Vendas e administradores.
       </div>
     );
@@ -2035,7 +2034,7 @@ export default function ReferenceDiagramCatalogPage() {
                 setSystem(systemName);
                 setDiagramId(null);
               }}
-              className="rounded-xl border bg-card p-5 text-left shadow-sm transition hover:border-primary hover:shadow-md"
+              className="jf-glass-block jf-block rounded-xl border bg-card p-5 text-left shadow-sm transition hover:border-primary hover:shadow-md"
             >
               <div className="mb-3 flex items-center justify-between">
                 <ImagePlus className="h-6 w-6 text-primary" />
@@ -2053,11 +2052,11 @@ export default function ReferenceDiagramCatalogPage() {
       {brand && system && !diagram && (
         <section className="space-y-4">
           {loading ? (
-            <div className="rounded-xl border bg-card p-10 text-center text-sm text-muted-foreground">
+            <div className="jf-glass-block jf-block rounded-xl border bg-card p-10 text-center text-sm text-muted-foreground">
               <Loader2 className="mx-auto mb-3 h-6 w-6 animate-spin" /> Carregando sistemas...
             </div>
           ) : visibleDiagrams.length === 0 ? (
-            <div className="rounded-xl border bg-card p-8 text-center text-sm text-muted-foreground">
+            <div className="jf-glass-block jf-block rounded-xl border bg-card p-8 text-center text-sm text-muted-foreground">
               Nenhuma imagem cadastrada nessa categoria.{' '}
               {admin && 'Use o painel administrativo para cadastrar um novo sistema.'}
             </div>
@@ -2067,7 +2066,7 @@ export default function ReferenceDiagramCatalogPage() {
                 <button
                   key={item.id}
                   type="button"
-                  className="overflow-hidden rounded-xl border bg-card text-left transition hover:border-primary hover:shadow-md"
+                  className="jf-glass-block jf-block overflow-hidden rounded-xl border bg-card text-left transition hover:border-primary hover:shadow-md"
                   onClick={() => chooseDiagram(item.id)}
                 >
                   <div className="flex aspect-[16/10] items-center justify-center bg-muted">
@@ -2099,7 +2098,7 @@ export default function ReferenceDiagramCatalogPage() {
 
       {diagram && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card p-4 text-sm">
+          <div className="jf-glass-block jf-block flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card p-4 text-sm">
             <div className="flex flex-wrap gap-4 text-muted-foreground">
               <span>
                 <strong className="text-foreground">Veículo:</strong> {diagram.vehicle}
@@ -2262,7 +2261,7 @@ export default function ReferenceDiagramCatalogPage() {
               Carregando imagem técnica...
             </div>
           )}
-          <section className="rounded-2xl border bg-card p-4">
+          <section className="jf-glass-block jf-block rounded-2xl border bg-card p-4">
             <h2 className="mb-3 text-sm font-semibold">Legenda dos traços e peças</h2>
             {markers.length === 0 ? (
               <p className="text-xs text-muted-foreground">Nenhum ponto adicionado.</p>
@@ -2301,7 +2300,7 @@ export default function ReferenceDiagramCatalogPage() {
               </div>
             )}
           </section>
-          <section className="rounded-2xl border bg-card p-4">
+          <section className="jf-glass-block jf-block rounded-2xl border bg-card p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold">Pontos identificados</h2>
               <p className="text-xs text-muted-foreground">

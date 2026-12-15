@@ -45,7 +45,7 @@ const percent = (v: number) => `${Math.max(0, v).toFixed(1)}%`;
 const barFill = (v: number) => (v >= 90 ? '#ef4444' : v >= 75 ? '#f59e0b' : '#10b981');
 function MetricCard({ name, value }: { name: string; value: number }) {
   return (
-    <section className="rounded-2xl border border-border/70 bg-card p-5 shadow-card">
+    <section className="jf-glass-block jf-block rounded-2xl border border-border/70 bg-card p-5 shadow-card">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-medium text-muted-foreground">{name}</p>
         <strong className="text-xl tabular-nums">{percent(value)}</strong>
@@ -76,7 +76,7 @@ function CompletedHistoryDiagnostic() {
   const [enabled, setEnabled] = useState(false);
   const { items, loading, error, hasMore, loadMore } = useCompletedTaskHistory(enabled);
   return (
-    <section className="rounded-2xl border border-border/70 bg-card p-5 shadow-card">
+    <section className="jf-glass-block jf-block rounded-2xl border border-border/70 bg-card p-5 shadow-card">
       <h2 className="text-base font-semibold">Diagnóstico: histórico de tarefas concluídas</h2>
       <p className="mt-1 text-xs text-muted-foreground">
         Consulta paginada de 25 documentos por vez, apenas ao solicitar. Esta prévia não altera os
@@ -171,7 +171,7 @@ function FooterMessageSettings() {
   }
 
   return (
-    <section className="rounded-2xl border border-border/70 bg-card p-5 shadow-card">
+    <section className="jf-glass-block jf-block rounded-2xl border border-border/70 bg-card p-5 shadow-card">
       <h2 className="text-base font-semibold">Mensagem do rodapé</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         Esta frase aparece no rodapé de todas as páginas para os funcionários conectados.
@@ -297,7 +297,7 @@ export default function GASPage() {
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <section className="rounded-2xl border border-border/70 bg-card p-5 shadow-card">
+        <section className="jf-glass-block jf-block rounded-2xl border border-border/70 bg-card p-5 shadow-card">
           <p className="text-sm text-muted-foreground">Estado do Cost Guard</p>
           <p className="mt-2 text-2xl font-bold capitalize">{guard.mode}</p>
           <p className="mt-2 text-xs text-muted-foreground">
@@ -309,7 +309,7 @@ export default function GASPage() {
         <MetricCard name="Gravações" value={guard.writesPercentage} />
       </div>
       <div className="grid gap-4 xl:grid-cols-2">
-        <section className="min-w-0 rounded-2xl border border-border/70 bg-card p-5 shadow-card">
+        <section className="jf-glass-block jf-block min-w-0 rounded-2xl border border-border/70 bg-card p-5 shadow-card">
           <div className="mb-4">
             <h2 className="text-base font-semibold">Uso por operação</h2>
             <p className="text-xs text-muted-foreground">
@@ -335,7 +335,7 @@ export default function GASPage() {
             </ResponsiveContainer>
           </div>
         </section>
-        <section className="min-w-0 rounded-2xl border border-border/70 bg-card p-5 shadow-card">
+        <section className="jf-glass-block jf-block min-w-0 rounded-2xl border border-border/70 bg-card p-5 shadow-card">
           <h2 className="text-base font-semibold">Cota consumida / disponível</h2>
           <p className="mb-3 text-xs text-muted-foreground">Comparação individual por operação.</p>
           <div className="grid grid-cols-3 gap-1">
@@ -374,7 +374,7 @@ export default function GASPage() {
       </div>
       <section className="grid gap-3 sm:grid-cols-2">
         <MetricCard name="Exclusões" value={guard.deletesPercentage} />
-        <div className="rounded-2xl border border-border/70 bg-card p-5">
+        <div className="jf-glass-block jf-block rounded-2xl border border-border/70 bg-card p-5">
           <h2 className="flex items-center gap-2 text-base font-semibold">
             <ShieldCheck className="h-4 w-4" /> Leitura dos indicadores
           </h2>
@@ -388,7 +388,7 @@ export default function GASPage() {
           </p>
         </div>
       </section>
-      <section className="rounded-2xl border border-border/70 bg-card p-5">
+      <section className="jf-glass-block jf-block rounded-2xl border border-border/70 bg-card p-5">
         <h2 className="text-base font-semibold">Acessos administrativos</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           <a
@@ -409,7 +409,7 @@ export default function GASPage() {
           </a>
         </div>
       </section>
-      <section className="rounded-2xl border border-border/70 bg-card p-5 shadow-card">
+      <section className="jf-glass-block jf-block rounded-2xl border border-border/70 bg-card p-5 shadow-card">
         <h2 className="text-base font-semibold">Evolução diária do Firestore</h2>
         <p className="mt-1 text-xs text-muted-foreground">
           Últimos 14 dias registrados pelo monitor, na janela diária do Pacífico. Cada ponto mostra

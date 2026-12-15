@@ -1,3 +1,4 @@
+import ImageDownloadButton from '@/components/ImageDownloadButton';
 import { useEffect, useState } from 'react';
 import { getBlob, ref } from 'firebase/storage';
 import { Download, FileText, Film, Image as ImageIcon, Paperclip } from 'lucide-react';
@@ -307,16 +308,20 @@ export default function WarrantyAttachmentViewer({
               </div>
 
               <div className="flex flex-wrap items-center justify-end gap-2">
-                <a
-                  href={url}
-                  download={downloadName}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm hover:bg-muted/50"
-                >
-                  <Download className="h-4 w-4" />
-                  Baixar / abrir arquivo
-                </a>
+                {previewKind === 'image' ? (
+                  <ImageDownloadButton src={url} filename={downloadName} resolved />
+                ) : (
+                  <a
+                    href={url}
+                    download={downloadName}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm hover:bg-muted/50"
+                  >
+                    <Download className="h-4 w-4" />
+                    Baixar / abrir arquivo
+                  </a>
+                )}
               </div>
             </div>
           )}

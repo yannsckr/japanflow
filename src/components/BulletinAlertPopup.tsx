@@ -290,7 +290,7 @@ export default function BulletinAlertPopup() {
 
         <div className="space-y-3">
           <div
-            className={`bg-card border border-border rounded-xl p-4 max-h-[60vh] overflow-y-auto ${
+            className={`jf-glass-block jf-block bg-card border border-border rounded-xl p-4 max-h-[60vh] overflow-y-auto ${
               current.pinned ? 'border-primary/30 bg-primary/5' : ''
             }`}
           >

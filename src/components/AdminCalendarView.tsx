@@ -152,7 +152,7 @@ const AdminCalendarView = () => {
   };
 
   return (
-    <div className="min-w-0 rounded-2xl border border-border/70 bg-card p-4 shadow-card">
+    <div className="jf-glass-block jf-block min-w-0 rounded-2xl border border-border/70 bg-card p-4 shadow-card">
       <div className="flex items-center gap-2 mb-4">
         <Users className="w-4 h-4 text-primary" />
         <h3 className="text-sm font-semibold">Calendário Global da Equipe</h3>

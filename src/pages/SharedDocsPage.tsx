@@ -223,7 +223,7 @@ const SharedDocsPage = () => {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-5 overflow-hidden">
-      <section className="jf-diagonal-accent overflow-hidden rounded-2xl border border-border/70 bg-card p-5 shadow-card md:p-6">
+      <section className="jf-glass-block jf-block jf-diagonal-accent overflow-hidden rounded-2xl border border-border/70 bg-card p-5 shadow-card md:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
@@ -346,7 +346,7 @@ const SharedDocsPage = () => {
         {visibleDocs.map((doc) => (
           <div
             key={doc.id}
-            className="jf-interactive flex flex-col gap-3 rounded-2xl border border-border/70 bg-card p-4 shadow-sm hover:border-primary/25 md:flex-row md:items-center"
+            className="jf-glass-block jf-block jf-interactive flex flex-col gap-3 rounded-2xl border border-border/70 bg-card p-4 shadow-sm hover:border-primary/25 md:flex-row md:items-center"
           >
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10">
               <FileText className="h-5 w-5 text-primary" />

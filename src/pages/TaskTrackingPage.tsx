@@ -208,7 +208,7 @@ const TaskTrackingPage = () => {
 
   return (
     <div className="space-y-6">
-      <section className="jf-diagonal-accent overflow-hidden rounded-2xl border border-border/70 bg-card p-5 shadow-card md:p-6">
+      <section className="jf-glass-block jf-block jf-diagonal-accent overflow-hidden rounded-2xl border border-border/70 bg-card p-5 shadow-card md:p-6">
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
           Visibilidade operacional
         </p>
@@ -281,7 +281,7 @@ const TaskTrackingPage = () => {
       </div>
 
       {/* Progress bar */}
-      <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-card">
+      <div className="jf-glass-block jf-block rounded-2xl border border-border/70 bg-card p-4 shadow-card">
         <div className="flex justify-between text-sm">
           <span className="text-muted-foreground">Progresso geral</span>
           <span className="font-medium">{stats.progress}%</span>
@@ -290,7 +290,7 @@ const TaskTrackingPage = () => {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-card p-3 shadow-card sm:flex-row">
+      <div className="jf-glass-block jf-block flex flex-col gap-3 rounded-2xl border border-border/70 bg-card p-3 shadow-card sm:flex-row">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
@@ -319,7 +319,7 @@ const TaskTrackingPage = () => {
       </div>
 
       {/* Task list */}
-      <div className="space-y-3">
+      <div className="jf-record-grid">
         {filteredTasks.length === 0 && (
           <div className="text-center py-12 text-muted-foreground">
             <Package className="w-12 h-12 mx-auto mb-3 opacity-40" />
@@ -337,9 +337,22 @@ const TaskTrackingPage = () => {
           const hasRelated = related.length > 0;
 
           return (
-            <Card key={task.id} className="border-border overflow-hidden">
+            <Card
+              key={task.id}
+              className="jf-glass-block jf-record-task jf-record-card jf-block border-border overflow-hidden"
+              data-jf-expanded={isExpanded ? 'true' : undefined}
+              data-jf-glass-tone={
+                task.status === 'done'
+                  ? 'mint'
+                  : task.status === 'in_progress'
+                    ? 'aqua'
+                    : task.status === 'todo'
+                      ? 'honey'
+                      : 'neutral'
+              }
+            >
               <div
-                className="flex items-center gap-3 p-3 cursor-pointer hover:bg-accent/30 transition-colors"
+                className="jf-record-task-main flex items-center gap-3 p-3 cursor-pointer hover:bg-accent/30 transition-colors"
                 onClick={() => (hasRelated ? toggleExpand(task.id) : setSelectedTask(task))}
               >
                 {/* Status icon */}
@@ -371,7 +384,7 @@ const TaskTrackingPage = () => {
                       </Badge>
                     )}
                   </div>
-                  <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
+                  <div className="jf-record-task-meta flex items-center gap-3 mt-1 text-xs text-muted-foreground">
                     {assigneeNames && (
                       <span className="flex items-center gap-1">
                         <User className="w-3 h-3" />

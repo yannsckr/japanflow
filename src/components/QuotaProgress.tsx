@@ -12,7 +12,7 @@ export function QuotaProgress({ compact = false }: { compact?: boolean }) {
   return (
     <section
       className={cn(
-        'rounded-2xl border border-border/70 bg-card shadow-card',
+        'jf-glass-block jf-block rounded-2xl border border-border/70 bg-card shadow-card',
         compact ? 'p-3' : 'p-4 md:p-5'
       )}
       aria-label="Consumo diário do Firestore"

@@ -165,7 +165,7 @@ export function Reference3DExplorer({
       )}
       <ReferenceGLBMapper references={references} sharedModel={sharedModel} />
       <section
-        className="overflow-hidden rounded-2xl border bg-card shadow-sm"
+        className="jf-glass-block jf-block overflow-hidden rounded-2xl border bg-card shadow-sm"
         aria-label="Explorador tridimensional de referências"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b p-4">

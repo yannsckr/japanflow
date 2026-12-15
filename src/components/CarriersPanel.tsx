@@ -332,7 +332,7 @@ const CarriersPanel = () => {
               <div
                 key={c.id}
                 className={cn(
-                  'flex items-center justify-between bg-card border border-border rounded-xl p-3',
+                  'jf-glass-block jf-block flex items-center justify-between bg-card border border-border rounded-xl p-3',
                   c.blocked && 'opacity-70 border-destructive/40'
                 )}
               >

@@ -7,7 +7,7 @@ const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElemen
     <div
       ref={ref}
       className={cn(
-        'rounded-[18px] border border-border/70 bg-card text-card-foreground shadow-card',
+        'jf-glass-block jf-block rounded-[18px] border border-border/70 bg-card text-card-foreground shadow-card',
         className
       )}
       {...props}

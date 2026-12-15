@@ -420,7 +420,7 @@ ${reportText}`,
               {inProgress.map((inv) => (
                 <div
                   key={inv.id}
-                  className="jf-interactive flex flex-col gap-3 rounded-2xl border border-border/70 bg-muted/10 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                  className="jf-glass-block jf-block jf-interactive flex flex-col gap-3 rounded-2xl border border-border/70 bg-muted/10 p-3.5 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div>
                     <div className="font-medium">Prateleira {inv.shelf_code}</div>
@@ -469,7 +469,7 @@ ${reportText}`,
           </div>
 
           {activeInventory.locations.length > 0 && (
-            <div className="space-y-2 rounded-2xl border border-border/70 bg-muted/20 p-3 text-sm">
+            <div className="jf-glass-block jf-block space-y-2 rounded-2xl border border-border/70 bg-muted/20 p-3 text-sm">
               <div className="font-medium">Localizações já salvas:</div>
               {activeInventory.locations.map((loc, idx) => (
                 <div key={idx} className="text-xs">
@@ -493,7 +493,7 @@ ${reportText}`,
             {items.map((it, idx) => (
               <div
                 key={idx}
-                className="grid grid-cols-12 items-center gap-2 rounded-xl border border-border/60 bg-muted/10 p-2"
+                className="jf-glass-block jf-block grid grid-cols-12 items-center gap-2 rounded-xl border border-border/60 bg-muted/10 p-2"
               >
                 <label
                   className="jf-interactive col-span-2 flex h-11 cursor-pointer items-center justify-center rounded-xl border border-input bg-card hover:bg-muted sm:col-span-1"

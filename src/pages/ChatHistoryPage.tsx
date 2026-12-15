@@ -266,7 +266,7 @@ const ChatHistoryPage = () => {
   }
   return (
     <div className="space-y-5">
-      <section className="jf-diagonal-accent overflow-hidden rounded-2xl border border-border/70 bg-card p-5 shadow-card md:p-6">
+      <section className="jf-glass-block jf-block jf-diagonal-accent overflow-hidden rounded-2xl border border-border/70 bg-card p-5 shadow-card md:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
@@ -312,7 +312,7 @@ const ChatHistoryPage = () => {
             return (
               <div
                 key={c.key}
-                className="jf-interactive flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card p-4 shadow-sm hover:border-primary/25"
+                className="jf-glass-block jf-block jf-interactive flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card p-4 shadow-sm hover:border-primary/25"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 font-medium">

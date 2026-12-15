@@ -1,3 +1,4 @@
+import { scheduleRoutePreload, cancelRoutePreload } from '@/lib/routePreload';
 import { useEffect, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { toast } from 'sonner';
 import { useApp } from '@/contexts/AppContext';
@@ -275,6 +276,14 @@ const AppSidebar = ({
       key={item.path}
       type="button"
       title={collapsed ? item.label : undefined}
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'mouse') scheduleRoutePreload(item.path);
+      }}
+      onPointerLeave={() => cancelRoutePreload(item.path)}
+      onFocus={(event) => {
+        if (event.currentTarget.matches(':focus-visible')) scheduleRoutePreload(item.path);
+      }}
+      onBlur={() => cancelRoutePreload(item.path)}
       onClick={() => handleNav(item.path)}
       className={cn(
         'jf-interactive relative flex min-h-10 w-full items-center rounded-xl text-sm font-medium',

@@ -269,7 +269,7 @@ body { font-family: 'Segoe UI', Arial, sans-serif; color: #111; background: #fff
                 <div
                   key={post.id}
                   className={cn(
-                    'bg-card border border-border rounded-xl p-4',
+                    'jf-glass-block jf-block bg-card border border-border rounded-xl p-4',
                     post.pinned && 'border-primary/30 bg-primary/5'
                   )}
                 >
@@ -479,7 +479,10 @@ body { font-family: 'Segoe UI', Arial, sans-serif; color: #111; background: #fff
                 ? corporate.suggestions
                 : corporate.suggestions.filter((s) => s.createdBy === currentUser.id)
               ).map((s) => (
-                <div key={s.id} className="bg-card border border-border rounded-xl p-4">
+                <div
+                  key={s.id}
+                  className="jf-glass-block jf-block bg-card border border-border rounded-xl p-4"
+                >
                   <div className="flex justify-between items-start gap-2">
                     <div className="flex-1">
                       <p className="text-sm">{s.content}</p>
@@ -560,7 +563,10 @@ body { font-family: 'Segoe UI', Arial, sans-serif; color: #111; background: #fff
                 const hasVoted = poll.votes.some((v) => v.voterId === currentUser.id);
                 const totalVotes = poll.votes.length;
                 return (
-                  <div key={poll.id} className="bg-card border border-border rounded-xl p-4">
+                  <div
+                    key={poll.id}
+                    className="jf-glass-block jf-block bg-card border border-border rounded-xl p-4"
+                  >
                     <div className="flex items-center justify-between mb-3">
                       <h4 className="font-semibold text-sm">{poll.question}</h4>
                       {isAdmin && poll.active && (

@@ -10,7 +10,7 @@ export default function QuickLinksWidget() {
   ];
   return (
     <section
-      className="min-w-0 rounded-2xl border bg-card p-4 shadow-sm"
+      className="jf-glass-block jf-block min-w-0 rounded-2xl border bg-card p-4 shadow-sm"
       aria-label="Atalhos do workspace"
     >
       <h2 className="mb-3 font-semibold">Atalhos</h2>

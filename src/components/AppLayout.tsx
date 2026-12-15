@@ -1,4 +1,7 @@
+import { SectionLoading } from '@/components/ui/SectionLoading';
+import { RouteMotionOutlet } from '@/hooks/useRouteMotion';
 import {
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -6,8 +9,9 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, Menu } from 'lucide-react';
+import { useEscapeToBoard } from '@/hooks/useEscapeToBoard';
 
 import { useApp } from '@/contexts/AppContext';
 import { usePresence } from '@/hooks/usePresence';
@@ -152,6 +156,11 @@ const AppLayout = () => {
     location.pathname === '/board' ||
     location.pathname.startsWith('/admin/employee/');
   const pageTitle = useMemo(() => getPageTitle(location.pathname), [location.pathname]);
+  useEscapeToBoard(
+    currentUser?.role,
+    location.pathname,
+    Boolean(currentUser && authenticatedUser && !authLoading && !showLoginSplash)
+  );
 
   const { updatePresenceStatus } = usePresence(currentUser?.id || null);
 
@@ -366,7 +375,14 @@ const AppLayout = () => {
                     }`
               }
             >
-              <Outlet />
+              <Suspense fallback={<SectionLoading />}>
+                <RouteMotionOutlet
+                  pathname={location.pathname}
+                  enabled={Boolean(
+                    currentUser && authenticatedUser && !authLoading && !showLoginSplash
+                  )}
+                />
+              </Suspense>
             </div>
           </main>
         </div>

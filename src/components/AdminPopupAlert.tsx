@@ -1,3 +1,4 @@
+import ExpandedImageLink from '@/components/ExpandedImageLink';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { popupAckId, selectUnreadPopups } from '@/lib/adminPopupAudience';
@@ -259,7 +260,7 @@ export default function AdminPopupAlert({ allOnly = false }: { allOnly?: boolean
         </DialogHeader>
 
         <div className="space-y-3">
-          <div className="max-h-[50dvh] overflow-y-auto rounded-xl border border-border bg-card p-4">
+          <div className="jf-glass-block jf-block max-h-[50dvh] overflow-y-auto rounded-xl border border-border bg-card p-4">
             <h4 className="mb-2 text-base font-semibold">{current.title}</h4>
 
             <p className="whitespace-pre-line break-words text-sm leading-relaxed text-foreground/90">
@@ -270,7 +271,8 @@ export default function AdminPopupAlert({ allOnly = false }: { allOnly?: boolean
               <div className="mt-3 space-y-2">
                 {current.attachments.map((attachment, index) =>
                   attachment.type?.startsWith('image/') ? (
-                    <a
+                    <ExpandedImageLink
+                      filename={attachment.name}
                       key={`${attachment.url}-${index}`}
                       href={attachment.url}
                       target="_blank"
@@ -282,7 +284,7 @@ export default function AdminPopupAlert({ allOnly = false }: { allOnly?: boolean
                         alt={attachment.name}
                         className="max-h-80 max-w-full w-auto rounded-lg border border-border"
                       />
-                    </a>
+                    </ExpandedImageLink>
                   ) : (
                     <a
                       key={`${attachment.url}-${index}`}

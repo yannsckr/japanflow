@@ -93,9 +93,9 @@
     --radius-pill: 999px;
     --radius: var(--radius-md);
 
-    --transition-fast: 160ms;
-    --transition-base: 220ms;
-    --transition-slow: 240ms;
+    --transition-fast: 120ms;
+    --transition-base: 180ms;
+    --transition-slow: 250ms;
     --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
@@ -490,9 +490,9 @@
 }
 
 :root {
-  --jf-motion-fast: 140ms;
+  --jf-motion-fast: 120ms;
   --jf-motion-base: 180ms;
-  --jf-motion-slow: 240ms;
+  --jf-motion-slow: 250ms;
   --jf-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -1063,4 +1063,437 @@ html.jf-theme-fallback #root {
   100% {
     background-position: -200% 0;
   }
+}
+
+/* JF UI FLUIDA V2 — ERP: geometria compartilhada, sem alterar estados semânticos. */
+:root {
+  --jf-block-radius: 16px;
+  --jf-block-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 3px 12px rgba(25, 28, 34, 0.055);
+}
+:root.dark,
+:root.mono-dark,
+:root[data-theme='dark'],
+:root[data-theme='mono-dark'] {
+  --jf-block-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055), 0 3px 12px rgba(0, 0, 0, 0.18);
+}
+#main-content :is(.jf-block, .jf-co-card, .jf-order-glass) {
+  border-radius: var(--jf-block-radius);
+  box-shadow:
+    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+    var(--jf-block-shadow);
+}
+/* Não animar dezenas de cartões em conjunto ao trocar filtros. */
+#main-content .jf-co-card {
+  animation: none;
+}
+#main-content .jf-order-glass {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+#main-content :is(.jf-co-card, .jf-order-glass):hover {
+  transform: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #main-content .jf-section-skeleton {
+    animation: jf-skeleton-in 130ms ease-out both;
+  }
+  #main-content :is(.jf-co-card, .jf-order-glass) {
+    transition:
+      border-color var(--jf-motion-fast) var(--jf-motion-ease),
+      opacity var(--jf-motion-fast) var(--jf-motion-ease);
+  }
+}
+@keyframes jf-skeleton-in {
+  from {
+    opacity: 0.72;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* JF MOTION V3 — scoped to the ERP. No scroll hijacking, no decorative loops. */
+:root {
+  --jf-motion-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --jf-motion-exit: cubic-bezier(0.4, 0, 1, 1);
+  --jf-motion-settle: cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Centered dialogs: preserve the positioning transform throughout the animation. */
+  body:has(#main-content) .jf-motion-dialog[data-state='open'] {
+    animation: jf-dialog-in 300ms var(--jf-motion-enter);
+  }
+  body:has(#main-content) .jf-motion-dialog[data-state='closed'] {
+    animation: jf-dialog-out 185ms var(--jf-motion-exit) both;
+  }
+  body:has(#main-content) .jf-motion-overlay[data-state='open'] {
+    animation: jf-overlay-in 230ms var(--jf-motion-settle);
+  }
+  body:has(#main-content) .jf-motion-overlay[data-state='closed'] {
+    animation: jf-overlay-out 170ms var(--jf-motion-exit) both;
+  }
+  /* Popups enter from their anchor, not from the middle of the viewport. */
+  body:has(#main-content) .jf-motion-popup {
+    --jf-popup-x: 0px;
+    --jf-popup-y: 0px;
+    transform-origin: var(
+      --radix-popover-content-transform-origin,
+      var(
+        --radix-dropdown-menu-content-transform-origin,
+        var(
+          --radix-context-menu-content-transform-origin,
+          var(
+            --radix-select-content-transform-origin,
+            var(--radix-hover-card-content-transform-origin, center)
+          )
+        )
+      )
+    );
+  }
+  body:has(#main-content) .jf-motion-popup[data-side='bottom'] {
+    --jf-popup-y: -5px;
+  }
+  body:has(#main-content) .jf-motion-popup[data-side='top'] {
+    --jf-popup-y: 5px;
+  }
+  body:has(#main-content) .jf-motion-popup[data-side='left'] {
+    --jf-popup-x: 5px;
+  }
+  body:has(#main-content) .jf-motion-popup[data-side='right'] {
+    --jf-popup-x: -5px;
+  }
+  body:has(#main-content) .jf-motion-popup[data-state='open'] {
+    animation: jf-popup-in 235ms var(--jf-motion-enter);
+  }
+  body:has(#main-content) .jf-motion-popup[data-state='closed'] {
+    animation: jf-popup-out 145ms var(--jf-motion-exit) both;
+  }
+  /* Radix sheets already have side-aware transforms; keep their direction. */
+  body:has(#main-content) .jf-motion-sheet[data-state='open'] {
+    animation-duration: 320ms;
+    animation-timing-function: var(--jf-motion-enter);
+  }
+  body:has(#main-content) .jf-motion-sheet[data-state='closed'] {
+    animation-duration: 220ms;
+    animation-timing-function: var(--jf-motion-exit);
+  }
+  #main-content .jf-chat-empty-enter {
+    animation: jf-chat-empty-enter-v3 240ms var(--jf-motion-enter);
+  }
+  /* Avoid repaint-heavy shadows or blur on every moving list item. */
+  #main-content .jf-interactive,
+  .sidebar-gradient .jf-interactive {
+    transition:
+      background-color 155ms var(--jf-motion-settle),
+      color 155ms var(--jf-motion-settle),
+      border-color 155ms var(--jf-motion-settle),
+      opacity 180ms var(--jf-motion-settle),
+      transform 210ms var(--jf-motion-enter),
+      scale 210ms var(--jf-motion-enter);
+  }
+  #main-content .jf-section-skeleton {
+    animation: jf-skeleton-in 180ms var(--jf-motion-enter);
+  }
+}
+@keyframes jf-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--tw-translate-x, -50%), calc(var(--tw-translate-y, -50%) + 7px), 0)
+      scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(var(--tw-translate-x, -50%), var(--tw-translate-y, -50%), 0) scale(1);
+  }
+}
+@keyframes jf-dialog-out {
+  from {
+    opacity: 1;
+    transform: translate3d(var(--tw-translate-x, -50%), var(--tw-translate-y, -50%), 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(var(--tw-translate-x, -50%), calc(var(--tw-translate-y, -50%) + 4px), 0)
+      scale(0.985);
+  }
+}
+@keyframes jf-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes jf-overlay-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes jf-popup-in {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--jf-popup-x), var(--jf-popup-y), 0) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes jf-popup-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+@keyframes jf-chat-empty-enter-v3 {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* CSS and WAAPI respect reduced-motion; retain existing app accessibility rules. */
+@media (prefers-reduced-motion: reduce) {
+  body:has(#main-content)
+    :is(.jf-motion-dialog, .jf-motion-overlay, .jf-motion-popup, .jf-motion-sheet),
+  #main-content .jf-chat-empty-enter {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* JF RECORD GRID V3 — geometria dos registros conforme Encomendas Balcao. */
+#main-content .jf-record-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(245px, calc((100% - 36px) / 4))), 1fr)
+  );
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
+}
+#main-content .jf-record-grid > :not(.jf-record-card) {
+  grid-column: 1 / -1;
+}
+#main-content .jf-record-grid > .jf-record-card {
+  align-self: stretch;
+}
+#main-content .jf-record-grid > [data-jf-expanded='true'] {
+  grid-column: 1 / -1;
+}
+#main-content .jf-record-grid > .jf-record-card,
+.jf-erp-glass #main-content .jf-record-grid > .jf-record-card[class] {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  min-width: 0;
+  gap: 7px;
+  padding: 13px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 16px;
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  box-shadow:
+    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+    var(--jf-block-shadow, 0 3px 12px #22242a0e);
+  overflow-wrap: anywhere;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.jf-erp-glass #main-content .jf-record-grid > .jf-record-card[class] {
+  background: var(--lg-white-card, hsl(var(--card)));
+  border-color: var(--lg-edge, hsl(var(--border)));
+}
+#main-content .jf-record-card .jf-record-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 32px;
+  margin-bottom: 5px;
+  font-size: 14px;
+  line-height: 1.35;
+  font-weight: 650;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#main-content .jf-record-icon {
+  flex: 0 0 29px;
+  width: 29px;
+  height: 29px;
+  padding: 6px;
+  border-radius: 9px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--muted) / 0.45);
+  color: hsl(var(--muted-foreground));
+}
+#main-content .jf-record-card > div.flex {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+#main-content .jf-record-card .flex-1 {
+  min-width: 0;
+}
+#main-content .jf-record-card .truncate {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#main-content .jf-record-card input {
+  min-width: 0;
+}
+#main-content .jf-record-card .jf-record-task-main {
+  padding: 0;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+#main-content .jf-record-card .jf-record-task-meta {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#main-content .jf-record-card .jf-record-ride-main {
+  flex-direction: column;
+  align-items: stretch;
+}
+#main-content .jf-record-card .jf-record-ride-meta {
+  margin-left: 0;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid hsl(var(--border));
+}
+#main-content .jf-record-card .jf-record-ride-meta .text-right {
+  text-align: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #main-content .jf-record-card {
+    transition: border-color var(--jf-motion-fast, 150ms) var(--jf-motion-ease, ease-out);
+  }
+}
+
+/* JF LIQUID GLASS UNIVERSAL V1 — acabamento estatico inspirado em jf-co-card. */
+/* Sem blur, sem animacao de gradiente, sem alteracao de geometria ou status. */
+#main-content .jf-block.jf-glass-block:not(.jf-co-card, .jf-order-glass)[class] {
+  --jf-glass-sheen: rgba(255, 255, 255, 0.42);
+  --jf-glass-edge: rgba(255, 255, 255, 0.5);
+  --jf-glass-tint: #e5e8eb;
+  --jf-glass-accent: hsl(var(--muted-foreground));
+  background-image:
+    radial-gradient(ellipse at 95% 0%, var(--jf-glass-sheen), transparent 60%),
+    linear-gradient(145deg, rgba(145, 155, 165, 0.035), transparent 75%);
+}
+/* Somente registros com estados conhecidos recebem a mistura colorida. */
+#main-content .jf-record-grid > .jf-record-card.jf-block.jf-glass-block[data-jf-glass-tone] {
+  background-image:
+    radial-gradient(ellipse at 95% 0%, var(--jf-glass-sheen), transparent 55%),
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--jf-glass-tint) 65%, hsl(var(--card))) 0%,
+      color-mix(in srgb, var(--jf-glass-tint) 28%, hsl(var(--card))) 100%
+    );
+  border-color: color-mix(in srgb, var(--jf-glass-tint) 50%, hsl(var(--border)));
+}
+#main-content .jf-record-grid > .jf-record-card.jf-block.jf-glass-block[data-jf-glass-tone='mint'] {
+  --jf-glass-tint: #c7f2df;
+  --jf-glass-accent: #216b51;
+}
+#main-content .jf-record-grid > .jf-record-card.jf-block.jf-glass-block[data-jf-glass-tone='aqua'] {
+  --jf-glass-tint: #b9e7e5;
+  --jf-glass-accent: #226d70;
+}
+#main-content
+  .jf-record-grid
+  > .jf-record-card.jf-block.jf-glass-block[data-jf-glass-tone='honey'] {
+  --jf-glass-tint: #fae8a9;
+  --jf-glass-accent: #805b12;
+}
+#main-content .jf-record-grid > .jf-record-card.jf-block.jf-glass-block[data-jf-glass-tone='rose'] {
+  --jf-glass-tint: #f5dfe1;
+  --jf-glass-accent: #92515b;
+}
+#main-content .jf-glass-block.jf-block[data-jf-glass-tone] .jf-record-icon {
+  color: var(--jf-glass-accent);
+  background-color: color-mix(in srgb, var(--jf-glass-tint) 65%, hsl(var(--card)));
+  border-color: color-mix(in srgb, var(--jf-glass-accent) 18%, transparent);
+}
+/* O tema escuro usa a paleta original dos cards de encomendas. */
+:root:is(.dark, .mono-dark, [data-theme='dark'], [data-theme='mono-dark'])
+  #main-content
+  .jf-block.jf-glass-block:not(.jf-co-card, .jf-order-glass)[class] {
+  --jf-glass-sheen: rgba(255, 255, 255, 0.065);
+  --jf-glass-edge: rgba(255, 255, 255, 0.09);
+  --jf-glass-tint: #383c43;
+}
+:root:is(.dark, .mono-dark, [data-theme='dark'], [data-theme='mono-dark'])
+  #main-content
+  .jf-record-grid
+  > .jf-record-card.jf-block.jf-glass-block[data-jf-glass-tone='mint'] {
+  --jf-glass-tint: #28584f;
+  --jf-glass-accent: #a8efda;
+}
+:root:is(.dark, .mono-dark, [data-theme='dark'], [data-theme='mono-dark'])
+  #main-content
+  .jf-record-grid
+  > .jf-record-card.jf-block.jf-glass-block[data-jf-glass-tone='aqua'] {
+  --jf-glass-tint: #254d57;
+  --jf-glass-accent: #a6e4ed;
+}
+:root:is(.dark, .mono-dark, [data-theme='dark'], [data-theme='mono-dark'])
+  #main-content
+  .jf-record-grid
+  > .jf-record-card.jf-block.jf-glass-block[data-jf-glass-tone='honey'] {
+  --jf-glass-tint: #514321;
+  --jf-glass-accent: #f5d98d;
+}
+:root:is(.dark, .mono-dark, [data-theme='dark'], [data-theme='mono-dark'])
+  #main-content
+  .jf-record-grid
+  > .jf-record-card.jf-block.jf-glass-block[data-jf-glass-tone='rose'] {
+  --jf-glass-tint: #4b3339;
+  --jf-glass-accent: #efb9c1;
+}
+/* Reflexo e sombra iguais aos blocos existentes, preservando aneis de foco/seleção.
+   Nao modifica bordas de prioridade em Kanban nem semantica dos botoes. */
+#main-content .jf-block.jf-glass-block:not(.jf-co-card, .jf-order-glass)[class],
+#main-content .jf-record-grid > .jf-record-card.jf-block.jf-glass-block[data-jf-glass-tone] {
+  box-shadow:
+    var(--tw-ring-offset-shadow, 0 0 #0000),
+    var(--tw-ring-shadow, 0 0 #0000),
+    inset 0 1px 1px var(--jf-glass-edge),
+    var(--jf-block-shadow, 0 5px 16px #22242a0e);
+}
+/* Acessibilidade e superficies tecnicas mantem o contraste e a leitura. */
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  #main-content .jf-block.jf-glass-block:not(.jf-co-card, .jf-order-glass)[class],
+  #main-content .jf-record-grid > .jf-record-card.jf-block.jf-glass-block[data-jf-glass-tone] {
+    background-image: none;
+  }
+  #main-content .jf-record-grid > .jf-record-card.jf-block.jf-glass-block[data-jf-glass-tone] {
+    border-color: hsl(var(--border));
+  }
+  #main-content .jf-glass-block.jf-block[data-jf-glass-tone] .jf-record-icon {
+    color: hsl(var(--foreground));
+    background-color: hsl(var(--muted));
+    border-color: hsl(var(--border));
+  }
+}
+/* A area TI tem tema independente; preserve as suas superficies. */
+:is(.jf-ti-dark, .jf-ti-light)
+  #main-content
+  .jf-block.jf-glass-block:not(.jf-co-card, .jf-order-glass)[class],
+:is(.jf-ti-dark, .jf-ti-light)
+  #main-content
+  .jf-record-grid
+  > .jf-record-card.jf-block.jf-glass-block[data-jf-glass-tone] {
+  background-image: none;
 }

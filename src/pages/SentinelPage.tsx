@@ -22,7 +22,7 @@ export default function SentinelPage() {
   const concerning = guard.mode !== 'normal' || guard.maxPercentage >= 75;
   return (
     <div className="space-y-5">
-      <header className="rounded-2xl border bg-card p-6">
+      <header className="jf-glass-block jf-block rounded-2xl border bg-card p-6">
         <div className="flex items-center gap-3">
           <ShieldAlert className="h-8 w-8 text-primary" />
           <div>
@@ -38,7 +38,7 @@ export default function SentinelPage() {
         </p>
       </header>
       <section className="grid gap-3 md:grid-cols-3">
-        <div className="rounded-2xl border bg-card p-5">
+        <div className="jf-glass-block jf-block rounded-2xl border bg-card p-5">
           <p className="text-xs text-muted-foreground">Telemetria</p>
           <div className="mt-2 flex items-center gap-2 text-lg font-semibold">
             {unavailable ? (
@@ -49,14 +49,14 @@ export default function SentinelPage() {
             {guard.status === 'loading' ? 'Carregando' : unavailable ? 'Indisponível' : 'Conectada'}
           </div>
         </div>
-        <div className="rounded-2xl border bg-card p-5">
+        <div className="jf-glass-block jf-block rounded-2xl border bg-card p-5">
           <p className="text-xs text-muted-foreground">Modo do Cost Guard</p>
           <div className="mt-2 flex items-center gap-2 text-lg font-semibold">
             <Activity className="h-5 w-5" />
             {unavailable ? 'Não confirmado' : guard.mode}
           </div>
         </div>
-        <div className="rounded-2xl border bg-card p-5">
+        <div className="jf-glass-block jf-block rounded-2xl border bg-card p-5">
           <p className="text-xs text-muted-foreground">Maior utilização reportada</p>
           <strong className="mt-2 block text-2xl tabular-nums">
             {unavailable ? '—' : `${guard.maxPercentage.toFixed(1)}%`}
@@ -71,7 +71,7 @@ export default function SentinelPage() {
             ['Exclusões', guard.deletesPercentage],
           ] as const
         ).map(([label, percentage]) => (
-          <div key={label} className="rounded-2xl border bg-card p-4">
+          <div key={label} className="jf-glass-block jf-block rounded-2xl border bg-card p-4">
             <p className="text-xs text-muted-foreground">{label} · utilização reportada</p>
             <p className="mt-1 text-xl font-semibold tabular-nums">
               {unavailable ? '—' : `${percentage.toFixed(1)}%`}
@@ -85,7 +85,10 @@ export default function SentinelPage() {
           </div>
         ))}
       </section>
-      <section className="rounded-2xl border bg-card p-5" aria-live="polite">
+      <section
+        className="jf-glass-block jf-block rounded-2xl border bg-card p-5"
+        aria-live="polite"
+      >
         <h2 className="font-semibold">Estado da operação</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           {unavailable

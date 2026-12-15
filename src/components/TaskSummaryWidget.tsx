@@ -28,7 +28,7 @@ export default function TaskSummaryWidget({ tasks }: { tasks: Task[] }) {
   ];
   return (
     <section
-      className="min-w-0 rounded-2xl border bg-card p-4 shadow-sm"
+      className="jf-glass-block jf-block min-w-0 rounded-2xl border bg-card p-4 shadow-sm"
       aria-label="Resumo das tarefas"
     >
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">

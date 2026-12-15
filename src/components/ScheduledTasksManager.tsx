@@ -535,7 +535,7 @@ const ScheduledTasksManager = () => {
           {schedules.map((schedule) => (
             <div
               key={schedule.id}
-              className={`jf-interactive flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between ${
+              className={`jf-glass-block jf-block jf-interactive flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between ${
                 schedule.active ? 'bg-card' : 'bg-muted/50 opacity-60'
               }`}
             >

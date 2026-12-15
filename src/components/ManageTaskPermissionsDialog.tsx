@@ -175,7 +175,7 @@ const ManageTaskPermissionsDialog = () => {
                 {permissions.map((p) => (
                   <div
                     key={p.id}
-                    className="flex items-center justify-between bg-card border border-border rounded-lg p-3"
+                    className="jf-glass-block jf-block flex items-center justify-between bg-card border border-border rounded-lg p-3"
                   >
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-sm font-medium">{getGranterName(p.granterId)}</span>

@@ -224,7 +224,7 @@ const PickupsPanel = () => {
                   {completed.map((pickup) => (
                     <div
                       key={pickup.id}
-                      className="space-y-1 rounded-xl border border-border/70 bg-muted/15 p-3 text-sm"
+                      className="jf-glass-block jf-block space-y-1 rounded-xl border border-border/70 bg-muted/15 p-3 text-sm"
                     >
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <span className="font-medium">{pickup.order_title}</span>
@@ -276,7 +276,7 @@ const PickupsPanel = () => {
           {pending.map((pickup) => (
             <div
               key={pickup.id}
-              className="jf-interactive flex min-h-0 flex-col gap-2 rounded-xl border border-border/70 bg-muted/10 p-2.5 hover:bg-muted/25"
+              className="jf-glass-block jf-block jf-interactive flex min-h-0 flex-col gap-2 rounded-xl border border-border/70 bg-muted/10 p-2.5 hover:bg-muted/25"
             >
               <button
                 onClick={() => setDetail(pickup)}

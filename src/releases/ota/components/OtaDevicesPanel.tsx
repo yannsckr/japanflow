@@ -63,7 +63,7 @@ export default function OtaDevicesPanel() {
       )
       .sort((a, b) => compareBundleVersions(b.bundleVersion, a.bundleVersion))[0];
   return (
-    <section className="space-y-4 rounded-xl border bg-card p-6">
+    <section className="jf-block space-y-4 rounded-xl border bg-card p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <MonitorSmartphone size={22} />

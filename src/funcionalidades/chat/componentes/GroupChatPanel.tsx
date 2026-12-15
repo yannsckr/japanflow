@@ -1,12 +1,16 @@
+import { useEscapeBlocker } from '@/hooks/useEscapeToBoard';
 import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { Button } from '@/components/ui/button';
 import ChatComposer from './ChatComposer';
+import PastedChatImageDialog from './PastedChatImageDialog';
+import ChatImageViewer from './ChatImageViewer';
+import { chatImageContent } from './chatImageDraft';
 import { showChatCaption } from './chatCaption';
 import { Send, Paperclip, Image, FileText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ChatRichText } from './ChatRichText';
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+
 import { saveChatAttachment } from './saveChatAttachment';
 import { toast } from 'sonner';
 import { useGroupChat, GroupMessage } from '@/funcionalidades/chat/hooks/useGroupChat';
@@ -60,7 +64,7 @@ const GroupAttachment = ({ src, name }: { src: string; name: string }) => {
   );
 };
 
-const GroupChatPanel = ({ groupId, groupName }: GroupChatPanelProps) => {
+const GroupChatPanelSession = ({ groupId, groupName }: GroupChatPanelProps) => {
   const { authenticatedUser: currentUser, users } = useApp();
   const { messages, sendMessage, loadOlder, hasMore } = useGroupChat(groupId);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -70,6 +74,8 @@ const GroupChatPanel = ({ groupId, groupName }: GroupChatPanelProps) => {
 
   const [text, setText] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [pasteDraft, setPasteDraft] = useState<{ file: File; caption: string } | null>(null);
+  const pasteLock = useRef(false);
   const [enlargedImage, setEnlargedImage] = useState<string | null>(null);
 
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -97,20 +103,25 @@ const GroupChatPanel = ({ groupId, groupName }: GroupChatPanelProps) => {
     nearBottomRef.current = true;
   }, [groupId]);
 
+  useEscapeBlocker(
+    uploadingImage,
+    'Aguarde o envio ou finalize a gravação antes de sair da conversa.'
+  );
+
   if (!currentUser) return null;
 
   const handleSend = () => {
-    if (!text.trim()) return;
+    if (pasteDraft || pasteLock.current || !text.trim()) return;
 
     void sendMessage(currentUser.username, { content: text.trim() });
     setText('');
     stopTyping();
   };
 
-  const sendImage = async (file: File) => {
+  const sendImage = async (file: File, caption: string) => {
     if (file.size > 15 * 1024 * 1024) {
       toast.error('Imagem muito grande (máx. 15 MB)');
-      return;
+      return false;
     }
 
     setUploadingImage(true);
@@ -125,14 +136,16 @@ const GroupChatPanel = ({ groupId, groupName }: GroupChatPanelProps) => {
       });
 
       await sendMessage(currentUser.username, {
-        content: '📷 Imagem',
+        content: chatImageContent(caption),
         attachmentUrl: publicUrl,
         attachmentType: 'image',
         attachmentName: file.name || 'imagem',
       });
+      return true;
     } catch (error) {
       console.error('Erro ao enviar imagem no grupo:', error);
       toast.error('Não foi possível enviar a imagem');
+      return false;
     } finally {
       setUploadingImage(false);
     }
@@ -194,7 +207,13 @@ const GroupChatPanel = ({ groupId, groupName }: GroupChatPanelProps) => {
 
       e.preventDefault();
       const file = item.getAsFile();
-      if (file) void sendImage(file);
+      if (!file || pasteLock.current || uploadingImage || pasteDraft) return;
+      if (file.size > 15 * 1024 * 1024) {
+        toast.error('Imagem muito grande (máx. 15 MB)');
+        return;
+      }
+      setPasteDraft({ file, caption: text });
+      stopTyping();
       return;
     }
   };
@@ -384,27 +403,48 @@ const GroupChatPanel = ({ groupId, groupName }: GroupChatPanelProps) => {
           <Send className="h-4 w-4" />
         </Button>
       </div>
-      {/* Chat image enlarged modal */}
-      <Dialog
-        open={Boolean(enlargedImage)}
-        onOpenChange={(opened) => {
-          if (!opened) setEnlargedImage(null);
-        }}
-      >
-        <DialogContent className="max-h-[90vh] max-w-[95vw] p-2">
-          <DialogTitle className="sr-only">Imagem ampliada</DialogTitle>
-          <DialogDescription className="sr-only">Imagem enviada no chat de grupo</DialogDescription>
-          {enlargedImage && (
-            <SafeChatImage
-              src={enlargedImage}
-              alt="Imagem ampliada"
-              className="max-h-[85vh] w-full rounded-xl object-contain"
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+      {pasteDraft && (
+        <PastedChatImageDialog
+          file={pasteDraft.file}
+          initialCaption={pasteDraft.caption}
+          busy={uploadingImage}
+          onCancel={() => {
+            if (!pasteLock.current) setPasteDraft(null);
+          }}
+          onSend={async (caption) => {
+            if (pasteLock.current || uploadingImage) return;
+            pasteLock.current = true;
+            try {
+              if (await sendImage(pasteDraft.file, caption)) {
+                setPasteDraft(null);
+                setText((value) => (value === pasteDraft.caption ? '' : value));
+
+                stopTyping();
+              }
+            } finally {
+              pasteLock.current = false;
+            }
+          }}
+        />
+      )}
+      {enlargedImage && (
+        <ChatImageViewer
+          key={enlargedImage}
+          src={enlargedImage}
+          onClose={() => setEnlargedImage(null)}
+        />
+      )}
     </div>
   );
 };
 
+const GroupChatPanel = (props: GroupChatPanelProps) => {
+  const { authenticatedUser } = useApp();
+  return (
+    <GroupChatPanelSession
+      key={JSON.stringify([authenticatedUser?.id, props.groupId])}
+      {...props}
+    />
+  );
+};
 export default GroupChatPanel;

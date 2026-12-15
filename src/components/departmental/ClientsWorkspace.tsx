@@ -178,14 +178,15 @@ export default function ClientsWorkspace({
           )}
 
           {!dept.clientsError && (
-            <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            <div className="jf-record-grid min-w-0">
               {filtered.map((client) => {
                 const isPF = (client.clientType || 'pj') === 'pf';
                 const Icon = isPF ? UserRound : Building2;
                 return (
                   <article
                     key={client.id}
-                    className="min-w-0 rounded-xl border border-border/70 bg-card p-3 transition-colors hover:border-primary/40 hover:shadow-sm"
+                    className="jf-glass-block jf-record-card jf-block min-w-0 rounded-xl border border-border/70 bg-card p-3 transition-colors hover:border-primary/40 hover:shadow-sm"
+                    data-jf-glass-tone={'neutral'}
                   >
                     <div className="flex min-h-9 items-center justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2">

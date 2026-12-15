@@ -159,7 +159,7 @@ const CorridasPage = () => {
 
   return (
     <div className="space-y-6">
-      <section className="jf-diagonal-accent overflow-hidden rounded-2xl border border-border/70 bg-card p-5 shadow-card md:p-6">
+      <section className="jf-glass-block jf-block jf-diagonal-accent overflow-hidden rounded-2xl border border-border/70 bg-card p-5 shadow-card md:p-6">
         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
@@ -183,7 +183,7 @@ const CorridasPage = () => {
       </section>
 
       {/* Week navigation */}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border/70 bg-card p-3 shadow-card">
+      <div className="jf-glass-block jf-block flex flex-wrap items-center gap-3 rounded-2xl border border-border/70 bg-card p-3 shadow-card">
         <Button
           variant="outline"
           size="icon"
@@ -211,7 +211,7 @@ const CorridasPage = () => {
       </div>
 
       {/* Search and filters */}
-      <div className="flex flex-col gap-2 rounded-2xl border border-border/70 bg-card p-3 shadow-card sm:flex-row">
+      <div className="jf-glass-block jf-block flex flex-col gap-2 rounded-2xl border border-border/70 bg-card p-3 shadow-card sm:flex-row">
         <div className="relative flex-1">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
@@ -316,15 +316,16 @@ const CorridasPage = () => {
                 </div>
                 {/* Detail list */}
                 {filteredAssignments.filter((a) => a.assignedTo === motoboyId).length > 0 && (
-                  <div className="mt-3 space-y-1">
+                  <div className="jf-record-grid mt-3">
                     {filteredAssignments
                       .filter((a) => a.assignedTo === motoboyId)
                       .map((a) => (
                         <div
                           key={a.id}
-                          className="flex flex-col gap-1 text-xs bg-secondary/30 rounded px-2 py-1.5"
+                          className="jf-glass-block jf-record-ride jf-record-card jf-block flex flex-col gap-1 text-xs bg-secondary/30 rounded px-2 py-1.5"
+                          data-jf-glass-tone={a.completedAt ? 'mint' : 'neutral'}
                         >
-                          <div className="flex items-center justify-between gap-2">
+                          <div className="jf-record-ride-main flex items-center justify-between gap-2">
                             <div className="flex-1 min-w-0">
                               <span className="font-medium">{a.description}</span>
                               {(() => {
@@ -340,7 +341,7 @@ const CorridasPage = () => {
                                 <span className="text-muted-foreground ml-1">• {a.location}</span>
                               )}
                             </div>
-                            <div className="flex items-center gap-3 ml-2 shrink-0">
+                            <div className="jf-record-ride-meta flex items-center gap-3 ml-2 shrink-0">
                               <div className="text-right">
                                 {a.scheduledFor ? (
                                   <span className="text-[10px] font-bold text-destructive">

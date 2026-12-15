@@ -35,7 +35,7 @@ const AdminMotoboyMonitor = () => {
   if (motoboyAssignments.length === 0) return null;
 
   return (
-    <div className="bg-card border border-border rounded-xl p-4">
+    <div className="jf-glass-block jf-block bg-card border border-border rounded-xl p-4">
       <div className="flex items-center gap-2 mb-4">
         <Bike className="w-4 h-4 text-primary" />
         <h3 className="text-sm font-semibold">Monitor de Motoboys</h3>

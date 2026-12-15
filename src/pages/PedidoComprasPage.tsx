@@ -357,7 +357,7 @@ const PedidoComprasPage = () => {
 
   return (
     <div className="space-y-6" onPaste={handlePasteImport}>
-      <section className="jf-diagonal-accent overflow-hidden rounded-2xl border border-border/70 bg-card p-5 shadow-card md:p-6">
+      <section className="jf-glass-block jf-block jf-diagonal-accent overflow-hidden rounded-2xl border border-border/70 bg-card p-5 shadow-card md:p-6">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
@@ -401,7 +401,7 @@ const PedidoComprasPage = () => {
       </section>
 
       {/* Supplier card */}
-      <div className="space-y-4 rounded-2xl border border-border/70 bg-card p-4 shadow-card md:p-5">
+      <div className="jf-glass-block jf-block space-y-4 rounded-2xl border border-border/70 bg-card p-4 shadow-card md:p-5">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <h2 className="font-semibold">Fornecedor</h2>
           <Select value={supplierId} onValueChange={setSupplierId}>
@@ -470,13 +470,13 @@ const PedidoComprasPage = () => {
       </div>
 
       {/* Escopo */}
-      <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-card">
+      <div className="jf-glass-block jf-block rounded-2xl border border-border/70 bg-card p-4 shadow-card">
         <Label>Escopo</Label>
         <Input value={escopo} onChange={(e) => setEscopo(e.target.value)} />
       </div>
 
       {/* Items */}
-      <div className="space-y-3 rounded-2xl border border-border/70 bg-card p-4 shadow-card md:p-5">
+      <div className="jf-glass-block jf-block space-y-3 rounded-2xl border border-border/70 bg-card p-4 shadow-card md:p-5">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold">Itens ({items.length}/20)</h2>
           <Button size="sm" onClick={addItem} disabled={items.length >= 20}>
@@ -557,7 +557,7 @@ const PedidoComprasPage = () => {
       </div>
 
       {/* History */}
-      <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-card">
+      <div className="jf-glass-block jf-block rounded-2xl border border-border/70 bg-card p-4 shadow-card">
         <h2 className="font-semibold mb-3">Pedidos anteriores</h2>
         <div className="space-y-2 max-h-80 overflow-y-auto">
           {orders.length === 0 && (

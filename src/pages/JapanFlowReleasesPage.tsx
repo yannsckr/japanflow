@@ -344,7 +344,10 @@ export default function JapanFlowReleasesPage() {
             icon: ShieldAlert,
           },
         ].map(({ label, value, icon: Icon }) => (
-          <article key={label} className="min-w-0 space-y-3 rounded-xl border bg-card p-4">
+          <article
+            key={label}
+            className="jf-glass-block jf-block min-w-0 space-y-3 rounded-xl border bg-card p-4"
+          >
             <Icon size={19} className="text-primary" />
             <p className="text-xs text-muted-foreground">{label}</p>
             <p className="text-2xl font-semibold tracking-tight tabular-nums">
@@ -388,7 +391,10 @@ export default function JapanFlowReleasesPage() {
       {section === 'apk' && (
         <div className="space-y-5">
           {showForm && (
-            <form onSubmit={publish} className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm">
+            <form
+              onSubmit={publish}
+              className="jf-glass-block jf-block space-y-4 rounded-2xl border bg-card p-5 shadow-sm"
+            >
               <div>
                 <h2 className="font-semibold">Publicar versão</h2>
               </div>
@@ -490,7 +496,7 @@ export default function JapanFlowReleasesPage() {
           {editing && (
             <form
               onSubmit={(event) => void saveEdit(event)}
-              className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm"
+              className="jf-glass-block jf-block space-y-4 rounded-2xl border bg-card p-5 shadow-sm"
               aria-label="Editar release"
             >
               <div className="flex items-center justify-between gap-3">
@@ -583,7 +589,7 @@ export default function JapanFlowReleasesPage() {
                       </span>
                     )}
                   </aside>
-                  <div className="rounded-2xl border bg-card shadow-sm">
+                  <div className="jf-glass-block jf-block rounded-2xl border bg-card shadow-sm">
                     <header className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-4">
                       <h2 className="text-lg font-semibold">{r.title}</h2>
                       <div className="flex flex-wrap gap-2 text-xs">

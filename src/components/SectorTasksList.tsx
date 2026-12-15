@@ -87,7 +87,7 @@ const SectorTasksList = ({ userId }: SectorTasksListProps) => {
         {sectorTasks.map((task) => (
           <div
             key={task.id}
-            className="jf-interactive flex flex-col gap-3 rounded-xl border border-border/70 bg-muted/15 p-3 hover:bg-muted/30 sm:flex-row sm:items-center sm:justify-between"
+            className="jf-glass-block jf-block jf-interactive flex flex-col gap-3 rounded-xl border border-border/70 bg-muted/15 p-3 hover:bg-muted/30 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">

@@ -249,7 +249,7 @@ export function ReferenceGLBMapper({
   };
   return (
     <section
-      className="overflow-hidden rounded-2xl border bg-card"
+      className="jf-glass-block jf-block overflow-hidden rounded-2xl border bg-card"
       aria-label="Mapeador de peças em modelo GLB"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b p-4">

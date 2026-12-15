@@ -1,10 +1,14 @@
+import { useEscapeBlocker, useEscapeLayer } from '@/hooks/useEscapeToBoard';
 import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { User, ChatMessage } from '@/types';
 import { Button } from '@/components/ui/button';
 import ChatComposer from './ChatComposer';
+import PastedChatImageDialog from './PastedChatImageDialog';
+import ChatImageViewer from './ChatImageViewer';
+import { chatImageContent } from './chatImageDraft';
 import { showChatCaption } from './chatCaption';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+
 import {
   Sheet,
   SheetContent,
@@ -91,7 +95,7 @@ const SecureAttachment = ({ src, name }: { src: string; name: string }) => {
   );
 };
 
-const ChatPanel = ({ otherUser }: ChatPanelProps) => {
+const ChatPanelSession = ({ otherUser }: ChatPanelProps) => {
   const { authenticatedUser: currentUser, users } = useApp();
   const { messages, sendMessage, getMessagesForChat, reactToMessage } = useChat();
   const historySessionRef = useRef<ReturnType<typeof getMessagesForChat> | null>(null);
@@ -141,6 +145,8 @@ const ChatPanel = ({ otherUser }: ChatPanelProps) => {
   const [recording, setRecording] = useState(false);
   const [enlargedImage, setEnlargedImage] = useState<string | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [pasteDraft, setPasteDraft] = useState<{ file: File; caption: string } | null>(null);
+  const pasteLock = useRef(false);
   const [partnerOnline, setPartnerOnline] = useState(false);
   const [partnerLastSeen, setPartnerLastSeen] = useState<number | null>(null);
   useEffect(() => {
@@ -261,10 +267,19 @@ const ChatPanel = ({ otherUser }: ChatPanelProps) => {
     };
   }, []);
 
+  useEscapeBlocker(
+    uploadingImage || recording || Boolean(uploadProgress),
+    'Aguarde o envio ou finalize a gravação antes de sair da conversa.'
+  );
+  useEscapeLayer(showEmojis || Boolean(reactionsFor), () => {
+    setShowEmojis(false);
+    setReactionsFor(null);
+  });
+
   if (!currentUser) return null;
 
   const handleSend = () => {
-    if (!text.trim()) return;
+    if (pasteDraft || pasteLock.current || !text.trim()) return;
 
     void sendMessage({
       receiverId: otherUser.id,
@@ -290,10 +305,10 @@ const ChatPanel = ({ otherUser }: ChatPanelProps) => {
     }
   };
 
-  const sendImage = async (file: File) => {
+  const sendImage = async (file: File, caption: string) => {
     if (file.size > 15 * 1024 * 1024) {
       toast.error('Imagem muito grande (máx. 15 MB)');
-      return;
+      return false;
     }
 
     setUploadingImage(true);
@@ -311,14 +326,23 @@ const ChatPanel = ({ otherUser }: ChatPanelProps) => {
 
       await sendMessage({
         receiverId: otherUser.id,
-        content: '📷 Imagem',
+        content: chatImageContent(caption),
+        ...(replyTo
+          ? {
+              replyToId: replyTo.id,
+              replyToContent: replyTo.content.slice(0, 180),
+              replyToSenderId: replyTo.senderId,
+            }
+          : {}),
         attachmentUrl: publicUrl,
         attachmentType: 'image',
         attachmentName: file.name || 'imagem',
       });
+      return true;
     } catch (error) {
       console.error('Erro ao enviar imagem no chat:', error);
       toast.error('Não foi possível enviar a imagem');
+      return false;
     } finally {
       setUploadingImage(false);
     }
@@ -575,7 +599,13 @@ const ChatPanel = ({ otherUser }: ChatPanelProps) => {
 
       e.preventDefault();
       const file = item.getAsFile();
-      if (file) void sendImage(file);
+      if (!file || pasteLock.current || uploadingImage || pasteDraft) return;
+      if (file.size > 15 * 1024 * 1024) {
+        toast.error('Imagem muito grande (máx. 15 MB)');
+        return;
+      }
+      setPasteDraft({ file, caption: text });
+      stopTyping();
       return;
     }
   };
@@ -1050,24 +1080,48 @@ const ChatPanel = ({ otherUser }: ChatPanelProps) => {
         </Button>
       </div>
 
-      <Dialog open={!!enlargedImage} onOpenChange={() => setEnlargedImage(null)}>
-        <DialogContent className="max-h-[90vh] max-w-[90vw] p-2">
-          <DialogTitle className="sr-only">Imagem ampliada do chat</DialogTitle>
-          <DialogDescription className="sr-only">
-            Visualização ampliada da imagem enviada na conversa.
-          </DialogDescription>
-
-          {enlargedImage && (
-            <SafeChatImage
-              src={enlargedImage}
-              alt="Imagem ampliada"
-              className="h-full max-h-[85vh] w-full rounded-xl object-contain"
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+      {pasteDraft && (
+        <PastedChatImageDialog
+          file={pasteDraft.file}
+          initialCaption={pasteDraft.caption}
+          busy={uploadingImage}
+          onCancel={() => {
+            if (!pasteLock.current) setPasteDraft(null);
+          }}
+          onSend={async (caption) => {
+            if (pasteLock.current || uploadingImage) return;
+            pasteLock.current = true;
+            try {
+              if (await sendImage(pasteDraft.file, caption)) {
+                setPasteDraft(null);
+                setText((value) => (value === pasteDraft.caption ? '' : value));
+                setReplyTo(null);
+                stopTyping();
+              }
+            } finally {
+              pasteLock.current = false;
+            }
+          }}
+        />
+      )}
+      {enlargedImage && (
+        <ChatImageViewer
+          key={enlargedImage}
+          src={enlargedImage}
+          onClose={() => setEnlargedImage(null)}
+        />
+      )}
     </div>
   );
 };
 
+const ChatPanel = (props: ChatPanelProps) => {
+  const { authenticatedUser } = useApp();
+  return (
+    <ChatPanelSession
+      key={JSON.stringify([authenticatedUser?.id, props.otherUser.id])}
+      {...props}
+    />
+  );
+};
 export default ChatPanel;

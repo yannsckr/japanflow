@@ -155,7 +155,7 @@ const PauseButton = ({ updatePresence }: PauseButtonProps) => {
             aria-modal="true"
             aria-label="Pausa em andamento"
           >
-            <div className="relative flex w-full max-w-md flex-col items-center justify-center gap-5 rounded-2xl border border-white/10 bg-card/95 p-6 text-center shadow-2xl sm:min-h-[410px] sm:gap-6">
+            <div className="jf-glass-block jf-block relative flex w-full max-w-md flex-col items-center justify-center gap-5 rounded-2xl border border-white/10 bg-card/95 p-6 text-center shadow-2xl sm:min-h-[410px] sm:gap-6">
               <button
                 type="button"
                 onClick={endPause}

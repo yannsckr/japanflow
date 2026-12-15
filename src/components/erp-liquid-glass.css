@@ -185,9 +185,9 @@
   .jf-erp-glass .jf-interactive,
   .jf-glass-switch {
     transition:
-      background-color 140ms var(--lg-ease, ease-out),
-      color 140ms var(--lg-ease, ease-out),
-      border-color 140ms var(--lg-ease, ease-out),
+      background-color 120ms var(--lg-ease, ease-out),
+      color 120ms var(--lg-ease, ease-out),
+      border-color 120ms var(--lg-ease, ease-out),
       box-shadow 180ms var(--lg-ease, ease-out),
       transform 180ms var(--lg-ease, ease-out);
   }
@@ -413,4 +413,17 @@
     --lg-message: hsl(var(--secondary));
     --lg-edge: hsl(var(--border));
   }
+}
+
+/* JF UI FLUIDA V2 — mesma geometria no Liquid Glass, preservando a paleta. */
+.jf-erp-glass #main-content :is(.jf-block, .jf-co-card, .jf-order-glass)[class] {
+  border-radius: var(--jf-block-radius);
+  box-shadow:
+    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+    var(--jf-block-shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.jf-erp-glass #main-content .jf-block.bg-card {
+  background-color: var(--lg-white-card, hsl(var(--card)));
 }

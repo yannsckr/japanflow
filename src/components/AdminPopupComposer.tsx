@@ -1,3 +1,4 @@
+import ExpandedImageLink from '@/components/ExpandedImageLink';
 import { useEffect, useState } from 'react';
 import { db } from '@/lib/firebase';
 import {
@@ -264,7 +265,10 @@ export default function AdminPopupComposer() {
               );
             const isOpen = !!expanded[p.id];
             return (
-              <div key={p.id} className="bg-card border border-border rounded-xl p-3">
+              <div
+                key={p.id}
+                className="jf-glass-block jf-block bg-card border border-border rounded-xl p-3"
+              >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
                     <h4 className="font-semibold text-sm flex items-center gap-2">
@@ -278,13 +282,19 @@ export default function AdminPopupComposer() {
                       <div className="flex flex-wrap gap-1 mt-2">
                         {p.attachments.map((a, i) =>
                           a.type?.startsWith('image/') ? (
-                            <a key={i} href={a.url} target="_blank" rel="noreferrer">
+                            <ExpandedImageLink
+                              filename={a.name}
+                              key={i}
+                              href={a.url}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
                               <img
                                 src={a.url}
                                 alt={a.name}
                                 className="w-12 h-12 object-cover rounded border border-border"
                               />
-                            </a>
+                            </ExpandedImageLink>
                           ) : (
                             <a
                               key={i}

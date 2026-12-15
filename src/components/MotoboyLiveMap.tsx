@@ -150,7 +150,7 @@ export function MotoboyLocationSharing({
   }
   if (hasActiveRides) return null;
   return (
-    <div className="rounded-xl border bg-card p-3 text-sm">
+    <div className="jf-glass-block jf-block rounded-xl border bg-card p-3 text-sm">
       {gpsError && (
         <p role="alert" className="mb-2 text-xs text-destructive">
           {gpsError}

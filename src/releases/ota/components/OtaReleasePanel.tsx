@@ -192,7 +192,7 @@ export default function OtaReleasePanel({ userId }: { userId: string }) {
             : 'Estado nao confirmado'}
         </span>
       </header>
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-4">
+      <div className="jf-block flex flex-wrap items-center gap-2 rounded-xl border bg-card p-4">
         <Button
           type="button"
           variant="outline"
@@ -227,7 +227,7 @@ export default function OtaReleasePanel({ userId }: { userId: string }) {
           </p>
         )}
       </div>
-      <form onSubmit={submit} className="space-y-4 rounded-xl border bg-card p-5">
+      <form onSubmit={submit} className="jf-block space-y-4 rounded-xl border bg-card p-5">
         <h3 className="font-medium">Nova atualizacao Stable</h3>
         <fieldset disabled={busy} className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
@@ -323,7 +323,7 @@ export default function OtaReleasePanel({ userId }: { userId: string }) {
         {releases.map((release) => (
           <article
             key={release.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4"
+            className="jf-block flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4"
           >
             <div className="min-w-0 space-y-1">
               <p className="font-medium">{release.title}</p>

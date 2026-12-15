@@ -212,7 +212,7 @@ const TaskCard = ({
           onClick={handleCardClick}
           aria-selected={selected}
           className={cn(
-            'rounded-md px-3 py-1.5 border-2 cursor-pointer transition-all hover:bg-accent/50 opacity-70',
+            'jf-glass-block jf-block rounded-md px-3 py-1.5 border-2 cursor-pointer transition-all hover:bg-accent/50 opacity-70',
             task.priority === 'high' && 'border-red-500',
             task.priority === 'medium' && 'border-yellow-500',
             task.priority === 'low' && 'border-green-500',
@@ -255,7 +255,7 @@ const TaskCard = ({
         onClick={handleCardClick}
         aria-selected={selected}
         className={cn(
-          'rounded-lg p-3.5 shadow-sm border-2 cursor-grab active:cursor-grabbing transition-all hover:shadow-md',
+          'jf-glass-block jf-block rounded-lg p-3.5 shadow-sm border-2 cursor-grab active:cursor-grabbing transition-all hover:shadow-md',
           task.priority === 'high' && 'border-red-500',
           task.priority === 'medium' && 'border-yellow-500',
           task.priority === 'low' && 'border-green-500',
