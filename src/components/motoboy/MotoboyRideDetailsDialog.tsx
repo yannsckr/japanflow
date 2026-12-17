@@ -31,16 +31,18 @@ const closeRide = httpsCallable<
   { ok: boolean; alreadyClosed: boolean }
 >(getFunctions(app, 'southamerica-east1'), 'motoboyAdmin');
 
-const editCompletedRideAddress = httpsCallable<
+const editRideDetails = httpsCallable<
   {
-    action: 'editCompletedRideAddress';
+    action: 'editRideDetails';
     rideId: string;
     userId: string;
     location: string;
     previousLocation: string;
+    clientName: string;
+    previousClientName: string;
     reason: string;
   },
-  { ok: boolean; unchanged: boolean }
+  { ok: boolean; unchanged: boolean; addressChanged: boolean }
 >(getFunctions(app, 'southamerica-east1'), 'motoboyAdmin');
 
 type Point = { lat: number; lng: number; accuracy: number; at: number };
@@ -70,6 +72,8 @@ function RideDetails({ ride, onClose, canCloseRide = false }: Props) {
   const [closing, setClosing] = useState(false);
   const [editingAddress, setEditingAddress] = useState(false);
   const [editAddress, setEditAddress] = useState('');
+  const [editTitle, setEditTitle] = useState('');
+  const [previousTitle, setPreviousTitle] = useState('');
   const [editPreviousAddress, setEditPreviousAddress] = useState('');
   const [editReason, setEditReason] = useState('');
   const [savingAddress, setSavingAddress] = useState(false);
@@ -86,7 +90,9 @@ function RideDetails({ ride, onClose, canCloseRide = false }: Props) {
   const canClose =
     canCloseRide && !!ride?.assignedTo && ['pending', 'accepted'].includes(ride.status);
   const canEditAddress =
-    canCloseRide && !!ride?.assignedTo && ride.status === 'completed' && !ride.routeId;
+    canCloseRide &&
+    !!ride?.assignedTo &&
+    ['pending', 'accepted', 'completed'].includes(ride.status);
   const busy = closing || savingAddress;
 
   const handleCloseRide = async () => {
@@ -132,14 +138,16 @@ function RideDetails({ ride, onClose, canCloseRide = false }: Props) {
   };
 
   const handleEditAddress = async () => {
-    const location = editAddress.trim();
+    const location = editAddress === editPreviousAddress ? editPreviousAddress : editAddress.trim();
     const reason = editReason.trim();
     if (
       !canEditAddress ||
       !ride?.assignedTo ||
       operationLock.current ||
-      location.length < 8 ||
-      location.length > 400 ||
+      !editTitle.trim() ||
+      editTitle.trim().length > 180 ||
+      (location !== editPreviousAddress &&
+        (location.length < 8 || location.length > 450 || !!ride.routeId)) ||
       reason.length < 5 ||
       reason.length > 500
     )
@@ -147,15 +155,24 @@ function RideDetails({ ride, onClose, canCloseRide = false }: Props) {
     operationLock.current = true;
     setSavingAddress(true);
     try {
-      const result = await editCompletedRideAddress({
-        action: 'editCompletedRideAddress',
+      const result = await editRideDetails({
+        action: 'editRideDetails',
         rideId: ride.id,
         userId: ride.assignedTo,
         location,
         previousLocation: editPreviousAddress,
+        clientName: editTitle.trim(),
+        previousClientName: previousTitle,
         reason,
       });
       if (!result.data.ok) throw new Error('A correção não foi confirmada.');
+      if (!result.data.addressChanged) {
+        if (active.current) {
+          toast.success('Dados da corrida salvos.');
+          onClose();
+        }
+        return;
+      }
       if (active.current) {
         setEstimatedMeters(null);
         setEstimateError(false);
@@ -168,7 +185,7 @@ function RideDetails({ ride, onClose, canCloseRide = false }: Props) {
           !saved ||
           saved.location !== location ||
           saved.assigned_to !== ride.assignedTo ||
-          saved.status !== 'completed' ||
+          !['pending', 'accepted', 'completed'].includes(saved.status) ||
           saved.route_id ||
           ![saved.expected_distance_meters, saved.expected_return_meters].every(
             (value) =>
@@ -314,6 +331,9 @@ function RideDetails({ ride, onClose, canCloseRide = false }: Props) {
                     disabled={busy || editingAddress}
                     onClick={() => {
                       const original = ride?.location || '';
+                      const title = ride?.clientName || ride?.description || '';
+                      setEditTitle(title);
+                      setPreviousTitle(title);
                       setEditAddress(original);
                       setEditPreviousAddress(original);
                       setEditReason('');
@@ -366,12 +386,27 @@ function RideDetails({ ride, onClose, canCloseRide = false }: Props) {
                   A correção preserva os horários, GPS e comprovantes originais da entrega.
                 </p>
                 <label className="block text-sm">
+                  Título da entrega
+                  <input
+                    className="mt-1 w-full rounded-md border bg-background p-2"
+                    maxLength={180}
+                    disabled={busy}
+                    value={editTitle}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                  />
+                </label>
+                {ride?.routeId && (
+                  <p className="text-xs text-muted-foreground">
+                    Endereço de rota agrupada: altere pelo planejador.
+                  </p>
+                )}
+                <label className="block text-sm">
                   Endereço completo
                   <textarea
                     className="mt-1 w-full rounded-md border bg-background p-2"
                     rows={3}
-                    maxLength={400}
-                    disabled={busy}
+                    maxLength={450}
+                    disabled={busy || !!ride?.routeId}
                     value={editAddress}
                     onChange={(e) => setEditAddress(e.target.value)}
                     placeholder="Rua, número, bairro, cidade e CEP"
@@ -399,10 +434,15 @@ function RideDetails({ ride, onClose, canCloseRide = false }: Props) {
                   </Button>
                   <Button
                     type="button"
-                    disabled={busy || editAddress.trim().length < 8 || editReason.trim().length < 5}
+                    disabled={
+                      busy ||
+                      !editTitle.trim() ||
+                      (editAddress !== editPreviousAddress && editAddress.trim().length < 8) ||
+                      editReason.trim().length < 5
+                    }
                     onClick={() => void handleEditAddress()}
                   >
-                    {savingAddress ? 'Salvando e calculando…' : 'Salvar e recalcular'}
+                    {savingAddress ? 'Salvando e calculando…' : 'Salvar alterações'}
                   </Button>
                 </div>
               </div>
