@@ -11,10 +11,11 @@ test('authorizes active admin and expedition only', () => {
   assert.equal(canManage(link, { active: false, sectors: ['expedicao'] }), false);
   assert.equal(canManage({ user_id: 'emp-12' }, { sectors: ['expedicao'] }), false);
 });
-test('validates future Sao Paulo date and time', () => {
+test('validates today and future Sao Paulo date and time', () => {
   const now = new Date('2026-12-03T22:00:00Z');
   assert.equal(schedule('2026-12-04', '08:00', now), '2026-12-04T11:00:00.000Z');
-  assert.equal(schedule('2026-12-03', '23:00', now), null);
+  assert.equal(schedule('2026-12-03', '23:00', now), '2026-12-04T02:00:00.000Z');
+  assert.equal(schedule('2026-12-02', '23:00', now), null);
   assert.equal(schedule('2027-02-30', '08:00', now), null);
   assert.equal(schedule('2026-12-04', '24:00', now), null);
 });

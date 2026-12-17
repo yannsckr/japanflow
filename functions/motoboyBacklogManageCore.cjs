@@ -19,7 +19,7 @@ function schedule(day, time, now) {
     typeof day !== 'string' ||
     !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
     saoPauloDay(day) !== day ||
-    day <= saoPauloDay(now)
+    day < saoPauloDay(now)
   )
     return null;
   if (typeof time !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) return null;

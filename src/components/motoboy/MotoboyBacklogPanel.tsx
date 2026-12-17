@@ -45,7 +45,7 @@ export default function MotoboyBacklogPanel({
   const [status, setStatus] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
   const [target, setTarget] = useState('');
-  const [day, setDay] = useState('');
+  const [day, setDay] = useState(today);
   const [time, setTime] = useState('08:00');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -95,7 +95,7 @@ export default function MotoboyBacklogPanel({
       !ids.length ||
       ids.length > 20 ||
       !motoboys.some((m) => m.id === target) ||
-      day <= today() ||
+      day < today() ||
       !time ||
       view !== 'waiting'
     )
@@ -267,13 +267,13 @@ export default function MotoboyBacklogPanel({
             </label>
           </div>
           <Button
-            disabled={busy || !confirmed || !ids.length || !target || day <= today() || !time}
+            disabled={busy || !confirmed || !ids.length || !target || day < today() || !time}
             onClick={() => void submit()}
           >
             {busy ? 'Realocando...' : 'Confirmar realocação'}
           </Button>
           <p className="text-xs text-muted-foreground">
-            Até 20 corridas por operação. Selecione uma data posterior a hoje.
+            Até 20 corridas por operação. Selecione hoje ou uma data futura.
           </p>
         </div>
       )}

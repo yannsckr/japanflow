@@ -26,7 +26,7 @@ exports.motoboyBacklogManage = onCall(
     )
       throw new HttpsError(
         'invalid-argument',
-        'Selecione ate 20 pendencias e uma data posterior valida.'
+        'Selecione ate 20 pendencias e a data de hoje ou uma data futura valida.'
       );
     await db.runTransaction(async (tx) => {
       const link = (await tx.get(db.doc('auth_links/' + request.auth.uid))).data();
