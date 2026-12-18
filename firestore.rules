@@ -501,6 +501,25 @@ service cloud.firestore {
         && get(currentUserPath()).data.username == 'ryan';
     }
 
+    match /shelf_announcements/{shelf} {
+      allow read: if isActive();
+      allow create: if isRyan() && get(currentUserPath()).data.get('active', true) == true
+        && shelf.matches('^[A-Z0-9-]{1,24}$')
+        && request.resource.data.keys().hasOnly(['shelf','active','created_by','started_at','ended_at'])
+        && request.resource.data.shelf == shelf
+        && request.resource.data.active == true
+        && request.resource.data.created_by == currentUserId()
+        && request.resource.data.started_at == request.time
+        && request.resource.data.ended_at == null;
+      allow update: if isRyan() && get(currentUserPath()).data.get('active', true) == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active','started_at','ended_at'])
+        && ((resource.data.active == true && request.resource.data.active == false
+          && request.resource.data.started_at == resource.data.started_at && request.resource.data.ended_at == request.time)
+        || (resource.data.active == false && request.resource.data.active == true
+          && request.resource.data.started_at == request.time && request.resource.data.ended_at == null));
+      allow delete: if false;
+    }
+
     match /ryan_announcements/{announcementId} {
       allow read: if isActive();
       allow create: if isRyan()
@@ -1202,7 +1221,8 @@ service cloud.firestore {
 
     // Colecoes operacionais nao cobertas pelas regras especificas.
     match /{collection}/{document=**} {
-      allow read, write: if collection != 'inventories'
+      allow read, write: if collection != 'shelf_announcements'
+        && collection != 'inventories'
         && collection != 'tasks'
         && isActive()
         && collection != 'cosmos_drive_folders'

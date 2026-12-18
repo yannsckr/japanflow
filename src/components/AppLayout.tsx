@@ -34,6 +34,11 @@ import RyanAnnouncements from './RyanAnnouncements';
 import ReportProblemButton from './ReportProblemButton';
 import AutoVersionRefresh from './AutoVersionRefresh';
 import InventoryHeaderBanner from './InventoryHeaderBanner';
+import {
+  ShelfAnnouncementsProvider,
+  ShelfAnnouncementControl,
+  ShelfAnnouncementBanner,
+} from './ShelfAnnouncements';
 import ForcePasswordChangeDialog from '@/components/ForcePasswordChangeDialog';
 import ThemeSwitcher from '@/components/ThemeSwitcher';
 import LoginSplash from '@/components/LoginSplash';
@@ -282,81 +287,92 @@ const AppLayout = () => {
         <div
           className={`flex h-[100dvh] max-h-[100dvh] min-w-0 flex-1 flex-col ${isBoardRoute ? 'jf-workspace-shell' : ''}`}
         >
-          <header
-            className={`relative z-30 flex min-h-14 shrink-0 items-center gap-1.5 border-b px-2 backdrop-blur-sm sm:h-16 sm:gap-3 sm:px-3 md:px-5 ${isTiRoute ? (tiLight ? 'border-blue-200 bg-[#edf4ff] text-slate-900' : 'border-[#243554] bg-[#101c35] text-slate-100') : 'border-border/70 bg-background/85'}`}
+          <ShelfAnnouncementsProvider
+            canManage={authenticatedUser?.username === 'ryan'}
+            userId={authenticatedUser?.id || ''}
           >
-            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-              {isMobile && (
-                <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
-                  <SheetTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-10 w-10 shrink-0 rounded-xl"
-                      aria-label="Abrir menu principal"
+            <header
+              className={`relative z-30 flex min-h-14 shrink-0 items-center gap-1.5 border-b px-2 backdrop-blur-sm sm:h-16 sm:gap-3 sm:px-3 md:px-5 ${isTiRoute ? (tiLight ? 'border-blue-200 bg-[#edf4ff] text-slate-900' : 'border-[#243554] bg-[#101c35] text-slate-100') : 'border-border/70 bg-background/85'}`}
+            >
+              <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                {isMobile && (
+                  <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
+                    <SheetTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-10 w-10 shrink-0 rounded-xl"
+                        aria-label="Abrir menu principal"
+                      >
+                        <Menu className="h-5 w-5" />
+                      </Button>
+                    </SheetTrigger>
+
+                    <SheetContent
+                      side="left"
+                      className="w-[min(88vw,320px)] border-r-0 bg-transparent p-0 shadow-none"
+                      aria-label="Menu principal"
                     >
-                      <Menu className="h-5 w-5" />
-                    </Button>
-                  </SheetTrigger>
+                      <AppSidebar
+                        mobile
+                        collapsed={false}
+                        onNavigate={() => setSidebarOpen(false)}
+                      />
+                    </SheetContent>
+                  </Sheet>
+                )}
 
-                  <SheetContent
-                    side="left"
-                    className="w-[min(88vw,320px)] border-r-0 bg-transparent p-0 shadow-none"
-                    aria-label="Menu principal"
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold leading-none md:text-base">
+                    {pageTitle}
+                  </p>
+                  <p className="mt-1 hidden truncate text-[11px] opacity-60 sm:block">
+                    JapanFlow · Japan Imports
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-1 sm:gap-2">
+                <RyanAnnouncements />
+                <ReportProblemButton />
+                {isBoardRoute && (
+                  <button
+                    type="button"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium hover:bg-muted sm:text-sm"
+                    onClick={() => window.dispatchEvent(new CustomEvent('jf:workspace:customize'))}
+                    aria-label="Personalizar espaço"
                   >
-                    <AppSidebar mobile collapsed={false} onNavigate={() => setSidebarOpen(false)} />
-                  </SheetContent>
-                </Sheet>
-              )}
-
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold leading-none md:text-base">
-                  {pageTitle}
-                </p>
-                <p className="mt-1 hidden truncate text-[11px] opacity-60 sm:block">
-                  JapanFlow · Japan Imports
-                </p>
+                    <LayoutDashboard className="h-4 w-4" />
+                    <span className="hidden sm:inline">Personalizar espaço</span>
+                  </button>
+                )}
+                <ShelfAnnouncementControl />
               </div>
-            </div>
-
-            <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-1 sm:gap-2">
-              <RyanAnnouncements />
-              <ReportProblemButton />
-              {isBoardRoute && (
-                <button
-                  type="button"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-medium hover:bg-muted sm:text-sm"
-                  onClick={() => window.dispatchEvent(new CustomEvent('jf:workspace:customize'))}
-                  aria-label="Personalizar espaço"
-                >
-                  <LayoutDashboard className="h-4 w-4" />
-                  <span className="hidden sm:inline">Personalizar espaço</span>
-                </button>
-              )}
-            </div>
-            <div className="mx-auto hidden min-w-0 flex-1 justify-center px-4 lg:flex">
-              <div className="max-w-xl overflow-hidden">
-                <InventoryHeaderBanner />
+              <div className="mx-auto flex min-w-0 flex-1 items-center justify-center gap-2 px-1 lg:px-2">
+                <ShelfAnnouncementBanner />
+                <div className="hidden min-w-0 max-w-xl shrink overflow-hidden lg:block">
+                  <InventoryHeaderBanner />
+                </div>
               </div>
-            </div>
 
-            <div className="ml-auto flex min-w-0 shrink-0 items-center gap-0.5 sm:gap-1 md:gap-1.5">
-              <PauseButton updatePresence={updatePresenceStatus} />
-              {glassAvailable && !isTiRoute && (
-                <button
-                  type="button"
-                  className="jf-glass-switch"
-                  onClick={toggleGlass}
-                  aria-pressed={glassEnabled}
-                  title="Alternar visual experimental"
-                >
-                  {glassEnabled ? 'Liquid Glass' : 'Cl\u00e1ssico'}
-                </button>
-              )}
-              <ThemeSwitcher />
-              {(isMobile || !sidebarCollapsed) && <NotificationBell />}
-            </div>
-          </header>
+              <div className="ml-auto flex min-w-0 shrink-0 items-center gap-0.5 sm:gap-1 md:gap-1.5">
+                <PauseButton updatePresence={updatePresenceStatus} />
+                {glassAvailable && !isTiRoute && (
+                  <button
+                    type="button"
+                    className="jf-glass-switch"
+                    onClick={toggleGlass}
+                    aria-pressed={glassEnabled}
+                    title="Alternar visual experimental"
+                  >
+                    {glassEnabled ? 'Liquid Glass' : 'Cl\u00e1ssico'}
+                  </button>
+                )}
+                <ThemeSwitcher />
+                {(isMobile || !sidebarCollapsed) && <NotificationBell />}
+              </div>
+            </header>
+          </ShelfAnnouncementsProvider>
 
           <main
             id="main-content"
